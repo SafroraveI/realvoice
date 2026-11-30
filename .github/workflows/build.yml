@@ -68,7 +68,21 @@ jobs:
           npx cap sync android
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          def mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+          gradle.allprojects { p ->
+            p.buildscript.repositories { maven { url mirror } }
+            p.repositories { maven { url mirror } }
+          }
+          EOF
+          ok=0
+          for i in 1 2 3 4; do
+            echo "=== gradle attempt $i ==="
+            if ./gradlew assembleDebug --no-daemon; then ok=1; break; fi
+            sleep 60
+          done
+          [ "$ok" = "1" ] || exit 1
       - name: Show APK signing SHA-1
         continue-on-error: true
         run: |
