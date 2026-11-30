@@ -3117,6 +3117,8 @@
     var tp = $("room-topic"); if (tp) tp.textContent = r.desc || r.topic || "\u0627\u0633\u062a\u0645\u0639 \u0625\u0644\u0649 \u0627\u0644\u0623\u063a\u0627\u0646\u064a \u0648\u062a\u062d\u062f\u062b \u0645\u0639\u064b\u0627";
     var th = $("room-top-thumb");
     if (th) th.innerHTML = r.roomPhoto ? '<img src="' + esc(r.roomPhoto) + '" alt="" />' : '<span>\ud83c\udf99\ufe0f</span>';
+    var seatsGrid = $("room-seats");
+    if (seatsGrid) seatsGrid.setAttribute("data-n", String((r.seats || []).length));
     $("room-seats").innerHTML = (r.seats || []).map(function (s, i) {
       var u = s.uid ? resolveLiveUser(s.uid) : null;
       var inner = u ? avatarInnerHTML(u) : (s.locked ? "\ud83d\udd12" : "\ud83d\udecb\ufe0f");

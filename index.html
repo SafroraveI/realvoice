@@ -1812,6 +1812,53 @@ html,body{overscroll-behavior-y:auto}
 .wl-t{width:100%;border-collapse:collapse;text-align:center;font-size:13px}.wl-t th{background:#12945a;color:#fff;padding:10px 4px;position:sticky;top:0}
 .wl-t td{padding:9px 4px;border-top:1px solid #f0e4b8;color:#3b2f10}.wl-t tr:nth-child(even) td{background:#fbf6e6}.wl-t tr.me td{background:#c6f6dc;font-weight:900}
 .pr-mic{font-size:16px}.pr-me{font-size:11px;background:#1a9d58;color:#fff;border-radius:999px;padding:2px 8px;font-weight:800}
+
+/* ===== REAL VOICE room layout refinement (mobile-first) ===== */
+#room-view{height:100dvh;min-height:0;overscroll-behavior:none}
+#room-view .room-top{min-height:64px;gap:8px;padding-left:12px;padding-right:12px}
+#room-view .room-top>div:first-child{min-width:0}
+#room-view #room-title{max-width:56vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#room-view .rv-chips{display:flex;gap:8px;padding:6px 12px;flex-shrink:0}
+#room-view .rv-chips button{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#room-view .voice-bar{min-height:30px}
+#room-view .room-toolbar{display:none!important}
+#room-view .room-toolbar.show{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:absolute;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:35;padding:12px;border-radius:18px;background:rgba(13,12,39,.98);border:1px solid rgba(216,182,106,.55);box-shadow:0 12px 32px #000b;max-height:48dvh;overflow-y:auto}
+#room-view .room-toolbar.show .room-tool-pill{min-width:0;min-height:42px;white-space:normal;line-height:1.25;justify-content:center;padding:7px 5px}
+#room-view .room-cup-strip{min-height:34px}
+#room-view .seats-grid{width:100%;max-height:min(36dvh,330px);min-height:0;overflow-y:auto;overscroll-behavior:contain;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;justify-items:center;gap:12px 4px;padding:12px 8px 10px;flex:0 1 auto}
+#room-view .seats-grid[data-n="3"],#room-view .seats-grid[data-n="5"],#room-view .seats-grid[data-n="6"],#room-view .seats-grid[data-n="9"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+#room-view .seat{width:100%;min-width:0;gap:4px}
+#room-view .seat-orb{width:clamp(48px,15vw,68px)!important;height:clamp(48px,15vw,68px)!important;min-width:0;flex:0 0 auto;border-radius:50%;overflow:visible}
+#room-view .seat-orb>.seatav{border-radius:50%;overflow:hidden}
+#room-view .seat-orb>.profile-frame-overlay{pointer-events:none}
+#room-view .seat-name{display:block;width:100%;max-width:100%;padding:0 2px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(10px,2.9vw,12px)}
+#room-view .seat-heart{max-width:100%;font-size:10px;padding:1px 6px;white-space:nowrap}
+#room-view .room-tabs{flex-shrink:0}
+#room-view .room-chat{flex:1 1 0;min-height:72px;max-height:none;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px}
+#room-view .room-bar{min-height:58px;gap:7px;padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px));flex-shrink:0}
+#room-view .room-bar .dock-ic{width:clamp(36px,10vw,44px);height:clamp(36px,10vw,44px);flex:0 0 auto}
+#room-view .room-dock{gap:7px;padding:8px 10px;flex-shrink:0}
+#room-view .room-dock input{min-width:0;flex:1;height:42px}
+#room-view .room-dock .btn{flex:0 0 auto;min-width:58px}
+#room-view .room-pinned{max-height:56px;overflow:auto}
+@media(max-width:380px){
+ #room-view .seats-grid{gap:9px 2px;padding:9px 5px}
+ #room-view .seat-orb{width:clamp(44px,14vw,56px)!important;height:clamp(44px,14vw,56px)!important}
+ #room-view .room-bar{gap:5px;padding-inline:6px}
+ #room-view .room-bar .dock-ic{width:36px;height:36px}
+ #room-view .room-toolbar.show{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-width:600px){
+ #room-view .seats-grid{max-width:560px;margin-inline:auto;max-height:40dvh;gap:16px 10px}
+ #room-view .seat-orb{width:76px!important;height:76px!important}
+ #room-view .room-chat{padding-inline:clamp(14px,5vw,48px)}
+}
+@media(max-height:700px){
+ #room-view .seats-grid{max-height:30dvh;padding-block:7px;gap:7px 3px}
+ #room-view .seat-orb{width:clamp(42px,12vw,56px)!important;height:clamp(42px,12vw,56px)!important}
+ #room-view .room-top{min-height:54px;padding-top:calc(5px + env(safe-area-inset-top,0px));padding-bottom:5px}
+}
+
 </style>
 <link rel="stylesheet" href="ice-theme.css" />
 </head>
