@@ -1859,7 +1859,25 @@ html,body{overscroll-behavior-y:auto}
  #room-view .room-top{min-height:54px;padding-top:calc(5px + env(safe-area-inset-top,0px));padding-bottom:5px}
 }
 
-</style>
+
+    /* ===== وضع اليوتيوب في الغرفة: شاشة فوق + 10 مقاعد تحت ===== */
+    .yt-stage { padding: 6px 10px 2px; flex-shrink: 0; }
+    .yt-screen { position: relative; width: min(100%, calc(30vh * 16 / 9)); aspect-ratio: 16 / 9; margin: 0 auto; background: #000; border-radius: 14px; overflow: hidden; border: 1px solid rgba(150,211,255,.25); box-shadow: 0 6px 22px rgba(0,0,0,.45); }
+    #yt-player-host, #yt-player, #yt-player-host iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    #yt-block { position: absolute; inset: 0; z-index: 2; }
+    #yt-tap { position: absolute; inset: 0; z-index: 3; border: 0; background: rgba(0,0,0,.62); color: #fff; font-size: 16px; font-weight: 800; font-family: inherit; }
+    .yt-bar { display: flex; align-items: center; gap: 6px; padding: 7px 2px 2px; direction: ltr; }
+    .yt-bar button { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.12); color: #fff; font-size: 15px; font-family: inherit; }
+    .yt-bar button:active { transform: scale(.94); }
+    .yt-bar input[type=range] { flex: 1; min-width: 0; accent-color: #8bdfff; }
+    .yt-bar input[type=range]:disabled { opacity: .45; }
+    #yt-time { flex: 0 0 auto; font-size: 11px; color: #e9d5ff; min-width: 34px; text-align: center; }
+    #room-view .seats-grid.yt-mode { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 2px; padding: 8px 6px 4px; }
+    #room-view .seats-grid.yt-mode .seat-orb { width: clamp(42px, 13vw, 58px) !important; height: clamp(42px, 13vw, 58px) !important; min-width: 0; font-size: 20px; }
+    #room-view .seats-grid.yt-mode .seat-name { font-size: 10px; max-width: 62px; }
+    #room-view .seats-grid.yt-mode .seat-heart { font-size: 9px; padding: 0 6px; }
+    #room-view .seats-grid.yt-mode .seat-heart i { font-size: 10px; }
+    </style>
 <link rel="stylesheet" href="ice-theme.css" />
 </head>
 <body>
@@ -2184,6 +2202,7 @@ html,body{overscroll-behavior-y:auto}
       <label class="room-tool-pill" for="room-chat-img" style="margin:0">📷 صورة</label>
       <input id="room-chat-img" type="file" accept="image/*" class="hidden" />
       <button class="room-tool-pill" id="room-music" type="button">🎵 موسيقى</button>
+      <button class="room-tool-pill" id="room-yt" type="button">▶️ يوتيوب</button>
       <input id="room-photo-input" type="file" accept="image/*" class="hidden" />
     </div>
 
@@ -2204,6 +2223,24 @@ html,body{overscroll-behavior-y:auto}
     </div>
 
     <div id="room-pinned-banner" class="room-pinned hidden">📌 <span id="room-pinned-text"></span></div>
+
+    <div id="yt-stage" class="yt-stage hidden">
+      <div class="yt-screen">
+        <div id="yt-player-host"></div>
+        <div id="yt-block"></div>
+        <button id="yt-tap" class="hidden" type="button">▶️ اضغط لتشغيل الفيديو</button>
+      </div>
+      <div class="yt-bar">
+        <button id="yt-play" class="yt-ctl" type="button" title="تشغيل / إيقاف">⏯️</button>
+        <button id="yt-back" class="yt-ctl" type="button" title="رجوع 10 ثواني">⏪</button>
+        <button id="yt-fwd" class="yt-ctl" type="button" title="تقديم 10 ثواني">⏩</button>
+        <input id="yt-seek" type="range" min="0" max="1000" value="0" />
+        <span id="yt-time">0:00</span>
+        <button id="yt-mute" type="button" title="كتم صوت الفيديو عندي فقط">🔊</button>
+        <button id="yt-change" class="yt-ctl" type="button" title="تغيير الفيديو">🔗</button>
+        <button id="yt-close" class="yt-ctl" type="button" title="إغلاق وضع اليوتيوب">✖</button>
+      </div>
+    </div>
 
     <div id="room-seats" class="seats-grid"></div>
 
@@ -2310,6 +2347,6 @@ html,body{overscroll-behavior-y:auto}
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.22.0.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.22.0/AgoraRTC_N.js';document.head.appendChild(s);"></script>
   <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>
-<script src="./script.js?v=41"></script>
+<script src="./script.js?v=42"></script>
 </body>
 </html>

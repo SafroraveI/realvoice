@@ -1367,6 +1367,7 @@
       color: r.color != null ? r.color : 0, icon: r.icon != null ? r.icon : 0,
       roomPhoto: r.roomPhoto || (existing && existing.roomPhoto) || "",
       music: r.music || null,
+      yt: (r.yt && typeof r.yt === "object") ? r.yt : null, ytPrevSeatCount: Number(r.ytPrevSeatCount) || 0,
       playlist: Array.isArray(r.playlist) ? r.playlist : ((existing && existing.playlist) || DEFAULT_TRACKS.slice()),
       seatHearts: r.seatHearts || {}, giftTotal: Number(r.giftTotal || 0),
       msgs: (r.msgs ? (Array.isArray(r.msgs) ? r.msgs : Object.keys(r.msgs).map(function (k) { return r.msgs[k]; })).filter(Boolean) : null) || cloud.roomMsgs[id] || (existing && existing.msgs) || []
@@ -3077,6 +3078,7 @@
   function minimizeRoom() {
     if (!UI.roomId) return;
     UI.floatingRoomId = UI.roomId; UI.roomId = null;
+    ytDestroy();
     $("room-view").classList.remove("open");
     updateOverlayLock(); renderFloatingOrb(); renderCurrentPage();
   }
@@ -3084,7 +3086,7 @@
   async function leaveRoom(full) {
     if (!full) { minimizeRoom(); return; }
     var id = UI.roomId || UI.floatingRoomId, r = id ? getRoom(id) : null, me = S.me.id;
-    UI.roomId = null; UI.floatingRoomId = null; offDb("giftFx");
+    UI.roomId = null; UI.floatingRoomId = null; offDb("giftFx"); ytDestroy();
     $("room-view").classList.remove("open");
     updateOverlayLock(); renderFloatingOrb(); renderCurrentPage();
     if (id && cloud.on && cloud.db) {
@@ -3138,6 +3140,7 @@
     if (rh) { var amMod = isRoomModOrOwner(r, S.me.id); rh.classList.toggle("hidden", !(r.micApprovalMode && (amMod || seatIndexOf(r, S.me.id) < 0))); var rb = $("raise-badge"); if (rb) { rb.textContent = (r.handRequests || []).length; rb.classList.toggle("hidden", !amMod || !(r.handRequests || []).length); } }
     var pin = $("room-pinned-banner");
     if (pin) { pin.classList.toggle("hidden", !r.pinned); $("room-pinned-text").textContent = r.pinned || ""; }
+    renderYtStage(r);
     renderRoomChat();
   }
 
@@ -4087,6 +4090,7 @@
       $("mu-stop").onclick = function () { closeSheet(); if (canControlRoomMusic(r)) setRoomMusicRemote(r.id, { url: "", title: "", artist: "", playing: false, positionSec: 0, updatedAt: now() }); };
     };
     on("room-music", openMusicSheet); global.__rvOpenMusic = openMusicSheet;
+    bindYtControls();
     on("raise-hand-btn", function () {
       var r = getRoom(UI.roomId); if (!r) return;
       if (!isRoomModOrOwner(r, S.me.id)) { roomRef(r.id).child("handRequests/" + S.me.id).set(true); toast("\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0637\u0644\u0628 \u0627\u0644\u0645\u0627\u064a\u0643 \u270b"); return; }
@@ -4411,6 +4415,253 @@
     on("chat-msgs", function (e) {
       var b = e.target.closest && e.target.closest("[data-join]"); if (!b) return;
       var rid = b.getAttribute("data-join"); closeDM(); openRoom(rid);
+    });
+  }
+
+  /* =====================================================================
+     YouTube watch-party: شاشة فوق + 10 مقاعد تحت، والكل يشوف نفس الفيديو
+     الحالة بتتخزن في Firebase: rooms/{id}/yt = {on, videoId, playing, positionSec, updatedAt, by}
+     المالك/المشرفين بس هما اللي بيتحكموا، وباقي الناس بيتابعوا تلقائي.
+     ===================================================================== */
+  var YT_SEATS = 10;
+  var yt = { player: null, ready: false, apiLoading: false, cbs: [], videoId: "", roomId: "", offset: 0, offsetBound: false, timer: null, stuck: 0, dragging: false, localMuted: false };
+
+  function ytNow() { return Date.now() + (yt.offset || 0); }
+  function ytBindOffset() {
+    if (yt.offsetBound || !cloud.db) return;
+    yt.offsetBound = true;
+    try { cloud.db.ref(".info/serverTimeOffset").on("value", function (s) { yt.offset = Number(s.val()) || 0; }); } catch (e) { /* */ }
+  }
+  function ytFmt(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function ytParse(input) {
+    var s = String(input || "").trim(); if (!s) return null;
+    var id = "", m;
+    if (/^[\w-]{11}$/.test(s)) id = s;
+    else {
+      m = s.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|v\/)|youtube-nocookie\.com\/embed\/)([\w-]{11})/i);
+      if (m) id = m[1];
+    }
+    if (!id) return null;
+    var start = 0, tm = s.match(/[?&#](?:t|start)=([0-9hms]+)/i);
+    if (tm) {
+      var t = tm[1], h = t.match(/(\d+)h/i), mi = t.match(/(\d+)m/i), se = t.match(/(\d+)s/i);
+      if (h || mi || se) start = (h ? +h[1] * 3600 : 0) + (mi ? +mi[1] * 60 : 0) + (se ? +se[1] : 0);
+      else if (/^\d+$/.test(t)) start = +t;
+    }
+    return { id: id, start: start };
+  }
+  function ytTarget(st) {
+    var base = Math.max(0, Number(st.positionSec) || 0);
+    if (!st.playing) return base;
+    var ref = Number(st.updatedAt) || ytNow();
+    return base + Math.max(0, (ytNow() - ref) / 1000);
+  }
+  function ytCanControl(r) { return !!r && canControlRoomMusic(r); }
+
+  /* ----- تعديل عدد المقاعد (مع إنزال اللي كان قاعد على مقعد هيتشال) ----- */
+  function ytSeatsPatch(r, n) {
+    var ups = {}, cur = (r.seats || []).length;
+    ups["seatCount"] = n;
+    for (var i = cur; i < n; i++) ups["seats/" + i] = { uid: null, locked: false, muted: false, vip: false };
+    for (var j = n; j < cur; j++) {
+      var s = r.seats[j];
+      if (s && s.uid) ups["listeners/" + s.uid] = true;
+      ups["seats/" + j] = null;
+    }
+    return ups;
+  }
+  function ytStart(r, videoId, startSec) {
+    if (!r || !cloud.on || !cloud.db || UI.isGuest) return;
+    var wasOn = !!(r.yt && r.yt.on);
+    var ups = (r.seats || []).length !== YT_SEATS ? ytSeatsPatch(r, YT_SEATS) : {};
+    if (!wasOn) ups["ytPrevSeatCount"] = (r.seats || []).length || 9;
+    ups["yt"] = { on: true, videoId: videoId, playing: true, positionSec: Math.max(0, Number(startSec) || 0), updatedAt: serverTs(), by: S.me.id };
+    roomRef(r.id).update(ups).catch(function () { toast("تعذر تشغيل الفيديو — راجع قواعد Firebase"); });
+    /* لو في موسيقى شغالة نوقفها عشان ما تتداخلش مع الفيديو */
+    if (r.music && r.music.url && r.music.playing) setRoomMusicRemote(r.id, { url: "", title: "", artist: "", playing: false, positionSec: 0, updatedAt: now() });
+  }
+  function ytStop(r) {
+    if (!r || !cloud.on || !cloud.db) return;
+    var back = Number(r.ytPrevSeatCount) || 9;
+    var ups = (r.seats || []).length !== back ? ytSeatsPatch(r, back) : {};
+    ups["yt"] = null; ups["ytPrevSeatCount"] = null;
+    roomRef(r.id).update(ups).catch(function () { toast("تعذر إغلاق وضع اليوتيوب"); });
+  }
+  function ytWrite(patch) {
+    var r = getRoom(UI.roomId);
+    if (!r || !r.yt || !ytCanControl(r) || !cloud.on || !cloud.db || UI.isGuest) return;
+    var next = Object.assign({}, r.yt, patch);
+    next.updatedAt = serverTs(); next.by = S.me.id;
+    r.yt = Object.assign({}, next, { updatedAt: ytNow() });
+    roomRef(r.id).child("yt").set(next).catch(function () { toast("تعذر تحديث الفيديو — راجع قواعد Firebase"); });
+    ytApply(r.yt);
+  }
+
+  /* ----- مشغل يوتيوب ----- */
+  function ytLoadApi(cb) {
+    if (global.YT && global.YT.Player) { cb(); return; }
+    yt.cbs.push(cb);
+    if (yt.apiLoading) return;
+    yt.apiLoading = true;
+    var prev = global.onYouTubeIframeAPIReady;
+    global.onYouTubeIframeAPIReady = function () {
+      try { if (typeof prev === "function") prev(); } catch (e) { /* */ }
+      var l = yt.cbs; yt.cbs = [];
+      l.forEach(function (f) { try { f(); } catch (e) { /* */ } });
+    };
+    var sc = document.createElement("script");
+    sc.src = "https://www.youtube.com/iframe_api";
+    sc.onerror = function () { yt.apiLoading = false; toast("تعذر تحميل مشغل يوتيوب — تأكد من الإنترنت"); };
+    document.head.appendChild(sc);
+  }
+  function ytCreate(videoId, startSec, autoplay) {
+    var host = $("yt-player-host"); if (!host) return;
+    host.innerHTML = '<div id="yt-player"></div>';
+    yt.ready = false; yt.videoId = videoId; yt.player = null;
+    ytLoadApi(function () {
+      if (yt.videoId !== videoId || !$("yt-player")) return;
+      var vars = { controls: 0, disablekb: 1, rel: 0, modestbranding: 1, playsinline: 1, fs: 0, iv_load_policy: 3, start: Math.floor(startSec || 0), autoplay: autoplay ? 1 : 0 };
+      if (/^https?:$/.test(location.protocol)) vars.origin = location.origin;
+      yt.player = new global.YT.Player("yt-player", {
+        width: "100%", height: "100%", videoId: videoId, playerVars: vars,
+        events: {
+          onReady: function () {
+            yt.ready = true;
+            var r = getRoom(yt.roomId);
+            if (r && r.yt) ytApply(r.yt);
+          },
+          onStateChange: function (e) {
+            var r = getRoom(yt.roomId);
+            if (e && e.data === 0 && r && r.yt && r.yt.playing && ytCanControl(r)) {
+              var d = 0; try { d = yt.player.getDuration() || 0; } catch (x) { /* */ }
+              ytWrite({ playing: false, positionSec: d });
+            }
+            ytRefreshUi();
+          },
+          onError: function () {
+            var r = getRoom(yt.roomId);
+            toast(ytCanControl(r) ? "الفيديو ده مش بيسمح بالتشغيل داخل التطبيقات — جرّب فيديو تاني" : "تعذر تشغيل الفيديو");
+          }
+        }
+      });
+    });
+  }
+  function ytApplyMute() {
+    if (!yt.player || !yt.ready) return;
+    try {
+      var m = !!(UI.roomSpeakerMuted || yt.localMuted);
+      if (m && !yt.player.isMuted()) yt.player.mute();
+      else if (!m && yt.player.isMuted()) yt.player.unMute();
+    } catch (e) { /* */ }
+    var b = $("yt-mute"); if (b) b.textContent = (UI.roomSpeakerMuted || yt.localMuted) ? "🔇" : "🔊";
+  }
+  function ytApply(st) {
+    if (!st || !yt.player || !yt.ready) return;
+    var target = ytTarget(st), cur = 0, ps = -1, dur = 0;
+    try { cur = yt.player.getCurrentTime() || 0; ps = yt.player.getPlayerState(); dur = yt.player.getDuration() || 0; } catch (e) { return; }
+    var ended = ps === 0 && dur && target >= dur - 1.5;
+    if (!ended && (Math.abs(cur - target) > 2.5 || (!st.playing && Math.abs(cur - target) > 0.8))) { try { yt.player.seekTo(target, true); } catch (e) { /* */ } }
+    if (st.playing) { if (!ended && ps !== 1 && ps !== 3) { try { yt.player.playVideo(); } catch (e) { /* */ } } }
+    else if (ps === 1 || ps === 3) { try { yt.player.pauseVideo(); } catch (e) { /* */ } }
+    ytApplyMute();
+  }
+  function ytRefreshUi() {
+    var r = getRoom(yt.roomId); if (!r || !r.yt || !yt.player || !yt.ready) return;
+    var cur = 0, dur = 0, ps = -1;
+    try { cur = yt.player.getCurrentTime() || 0; dur = yt.player.getDuration() || 0; ps = yt.player.getPlayerState(); } catch (e) { return; }
+    var seek = $("yt-seek");
+    if (seek && !yt.dragging) seek.value = dur ? String(Math.round(cur / dur * 1000)) : "0";
+    var tm = $("yt-time"); if (tm) tm.textContent = ytFmt(cur) + (dur ? " / " + ytFmt(dur) : "");
+    var pl = $("yt-play"); if (pl) pl.textContent = r.yt.playing ? "⏸️" : "▶️";
+    /* لو المتصفح منع التشغيل التلقائي نطلّع زر "اضغط للتشغيل" */
+    if (r.yt.playing && ps !== 1 && ps !== 3 && ps !== 0) yt.stuck++; else yt.stuck = 0;
+    var tap = $("yt-tap"); if (tap) tap.classList.toggle("hidden", yt.stuck < 3);
+  }
+  function ytTick() {
+    var r = getRoom(yt.roomId);
+    if (!r || !r.yt || UI.roomId !== r.id) { ytDestroy(); return; }
+    if (yt.ready) { ytApply(r.yt); ytRefreshUi(); }
+  }
+  function ytDestroy() {
+    if (yt.timer) { clearInterval(yt.timer); yt.timer = null; }
+    if (yt.player) { try { yt.player.destroy(); } catch (e) { /* */ } }
+    yt.player = null; yt.ready = false; yt.videoId = ""; yt.roomId = ""; yt.stuck = 0;
+    var host = $("yt-player-host"); if (host) host.innerHTML = "";
+    var tap = $("yt-tap"); if (tap) tap.classList.add("hidden");
+  }
+  function ytSync(r) {
+    var st = r && r.yt;
+    if (!st || !st.on || !st.videoId || UI.roomId !== r.id) { if (yt.player || yt.videoId) ytDestroy(); return; }
+    ytBindOffset();
+    if (yt.roomId !== r.id) { ytDestroy(); yt.roomId = r.id; }
+    if (!yt.videoId) {
+      ytCreate(st.videoId, ytTarget(st), st.playing);
+    } else if (yt.videoId !== st.videoId) {
+      yt.videoId = st.videoId; yt.stuck = 0;
+      if (yt.player && yt.ready) {
+        try { (st.playing ? yt.player.loadVideoById : yt.player.cueVideoById).call(yt.player, { videoId: st.videoId, startSeconds: ytTarget(st) }); } catch (e) { /* */ }
+      } else { ytCreate(st.videoId, ytTarget(st), st.playing); }
+    } else ytApply(st);
+    if (!yt.timer) yt.timer = setInterval(ytTick, 1000);
+  }
+  function renderYtStage(r) {
+    var stage = $("yt-stage"); if (!stage) return;
+    var on = !!(r && r.yt && r.yt.on && r.yt.videoId);
+    stage.classList.toggle("hidden", !on);
+    var grid = $("room-seats"); if (grid) grid.classList.toggle("yt-mode", on);
+    if (!on) { if (yt.player || yt.videoId) ytDestroy(); return; }
+    var ctl = ytCanControl(r);
+    ["yt-play", "yt-back", "yt-fwd", "yt-change", "yt-close"].forEach(function (id) { var b = $(id); if (b) b.classList.toggle("hidden", !ctl); });
+    var sk = $("yt-seek"); if (sk) sk.disabled = !ctl;
+    ytSync(r);
+  }
+
+  function openYtSheet() {
+    var r = getRoom(UI.roomId); if (!r) return;
+    if (!ytCanControl(r)) { toast(r.yt && r.yt.on ? "التحكم في الفيديو للمالك والمشرفين فقط" : "تشغيل اليوتيوب للمالك والمشرفين فقط"); return; }
+    var on = !!(r.yt && r.yt.on);
+    openSheet("<h3>▶️ يوتيوب</h3><div class='actlist'>" +
+      "<input id='yt-url' type='text' dir='ltr' autocomplete='off' autocapitalize='off' placeholder='الصق رابط الفيديو هنا' style='width:100%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:inherit;font-size:14px;font-family:inherit' />" +
+      "<button id='yt-go' type='button'>▶️ " + (on ? "تغيير الفيديو" : "تشغيل في الغرفة") + "</button>" +
+      (on ? "<button class='danger' id='yt-off' type='button'>✖ إغلاق وضع اليوتيوب</button>" : "") + "</div>");
+    $("yt-go").onclick = function () {
+      var p = ytParse($("yt-url").value);
+      if (!p) { toast("الرابط ده مش رابط يوتيوب صحيح"); return; }
+      closeSheet(); ytStart(getRoom(r.id) || r, p.id, p.start);
+    };
+    if ($("yt-off")) $("yt-off").onclick = function () { closeSheet(); ytStop(getRoom(r.id) || r); };
+  }
+  function bindYtControls() {
+    on("room-yt", openYtSheet);
+    on("yt-change", openYtSheet);
+    on("yt-close", function () { var r = getRoom(UI.roomId); if (r && ytCanControl(r)) ytStop(r); });
+    on("yt-play", function () {
+      var r = getRoom(UI.roomId); if (!r || !r.yt || !ytCanControl(r)) return;
+      var cur = 0; try { cur = yt.player ? yt.player.getCurrentTime() : ytTarget(r.yt); } catch (e) { cur = ytTarget(r.yt); }
+      ytWrite({ playing: !r.yt.playing, positionSec: cur });
+    });
+    function jump(d) {
+      var r = getRoom(UI.roomId); if (!r || !r.yt || !ytCanControl(r)) return;
+      ytWrite({ positionSec: Math.max(0, ytTarget(r.yt) + d), playing: !!r.yt.playing });
+    }
+    on("yt-back", function () { jump(-10); });
+    on("yt-fwd", function () { jump(10); });
+    on("yt-seek", function () { yt.dragging = true; }, "input");
+    on("yt-seek", function () {
+      yt.dragging = false;
+      var r = getRoom(UI.roomId); if (!r || !r.yt || !ytCanControl(r) || !yt.player) return;
+      var dur = 0; try { dur = yt.player.getDuration() || 0; } catch (e) { /* */ }
+      if (dur) ytWrite({ positionSec: Number($("yt-seek").value) / 1000 * dur, playing: !!r.yt.playing });
+    }, "change");
+    on("yt-mute", function () { yt.localMuted = !yt.localMuted; ytApplyMute(); });
+    on("yt-tap", function () {
+      var r = getRoom(UI.roomId); yt.stuck = 0; this.classList.add("hidden");
+      if (!r || !r.yt || !yt.player) return;
+      try { yt.player.seekTo(ytTarget(r.yt), true); yt.player.playVideo(); } catch (e) { /* */ }
     });
   }
 
