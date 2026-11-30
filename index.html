@@ -1773,6 +1773,14 @@ html,body{overscroll-behavior-y:auto}
 .idf.noimg{width:auto;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px}
 .idf.noimg .idf-tx{position:static;padding:0}
 .up-who .idf{margin:6px 0;width:min(100%,260px)}
+/* ===== صفحة مستوى الثروة ===== */
+.wl-card{background:linear-gradient(135deg,#fff3c4,#f6cf62);border:2px solid #e0b64a;border-radius:20px;padding:14px;color:#4a3000;box-shadow:0 8px 18px rgba(150,110,20,.22)}
+.wl-top{display:flex;justify-content:space-between;align-items:baseline}.wl-top b{font-size:30px;font-weight:900}.wl-top span{font-weight:800}
+.wl-bar{height:10px;border-radius:99px;background:rgba(0,0,0,.15);margin:10px 0 6px;overflow:hidden}.wl-bar i{display:block;height:100%;background:linear-gradient(90deg,#12945a,#3fd08d);border-radius:99px}
+.wl-p{font-size:14px;line-height:1.9;color:#3b2f10;margin:0 4px}ul.wl-p{padding-inline-start:22px}
+.wl-wrap{border:1px solid #e6c970;border-radius:16px;overflow:hidden;background:#fffdf6}
+.wl-t{width:100%;border-collapse:collapse;text-align:center;font-size:13px}.wl-t th{background:#12945a;color:#fff;padding:10px 4px;position:sticky;top:0}
+.wl-t td{padding:9px 4px;border-top:1px solid #f0e4b8;color:#3b2f10}.wl-t tr:nth-child(even) td{background:#fbf6e6}.wl-t tr.me td{background:#c6f6dc;font-weight:900}
 .pr-mic{font-size:16px}.pr-me{font-size:11px;background:#1a9d58;color:#fff;border-radius:999px;padding:2px 8px;font-weight:800}
 </style>
 <link rel="stylesheet" href="ice-theme.css" />
@@ -1918,7 +1926,7 @@ html,body{overscroll-behavior-y:auto}
         <h4>إنجازات الهوية</h4>
         <div class="pf2-ach">
           <div class="pf2-a a1"><i>👑</i><b id="pf-ach-vip">VIP 0</b><span>VIP</span></div>
-          <div class="pf2-a a2"><i>💰</i><b id="pf-ach-wealth">Lv.1</b><span>الثروة</span></div>
+          <div class="pf2-a a2" data-pfgo="wealth" style="cursor:pointer"><i>💰</i><b id="pf-ach-wealth">Lv.1</b><span>الثروة</span></div>
           <div class="pf2-a a3"><i>💖</i><b id="pf-ach-charm">Lv.1</b><span>السحر</span></div>
           <div class="pf2-a a4"><i>✅</i><b id="pf-ach-ver">—</b><span>التوثيق</span></div>
         </div>
@@ -2041,6 +2049,7 @@ html,body{overscroll-behavior-y:auto}
       </div>
       </div>
       <div class="pgx-view" data-view="blocked"><div id="pgx-blocked-list"></div></div>
+      <div class="pgx-view" data-view="wealth"><div id="pgx-wealth"></div></div>
       <div class="pgx-view" data-view="settings">
         <div class="glass" id="pf-settings-card" style="padding:14px;margin-top:16px">
         <h3 class="sec-title" style="margin:0 0 8px">⚙️ الإعدادات</h3>

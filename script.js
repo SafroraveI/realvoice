@@ -258,7 +258,23 @@
     });
   }
 
-  function computeLevelFromXp(xp) { return Math.max(1, Math.min(CONFIG.maxLevel, Math.floor(Math.max(0, Number(xp || 0)) / CONFIG.xpPerLevel) + 1)); }
+  /* ===== نظام مستوى الثروة (0 → 100): قيمة الثروة = الكوينز المنفقة (هدايا الحظ كل 10 = 1) ===== */
+  var WEALTH_STEPS = [[0, 3, 40000], [4, 6, 80000], [7, 7, 200000], [8, 9, 400000], [10, 19, 600000], [20, 29, 1000000], [30, 39, 1500000], [40, 49, 2500000], [50, 59, 4000000], [60, 69, 6000000], [70, 79, 9000000], [80, 89, 14000000], [90, 99, 20000000]];
+  var WEALTH_LV = (function () {
+    var v = [0];
+    for (var k = 0; k < 100; k++) {
+      var step = 0;
+      for (var i = 0; i < WEALTH_STEPS.length; i++) if (k >= WEALTH_STEPS[i][0] && k <= WEALTH_STEPS[i][1]) step = WEALTH_STEPS[i][2];
+      v.push(v[k] + step);
+    }
+    return v; /* v[k] = قيمة الثروة المطلوبة للوصول لمستوى k */
+  })();
+  function computeLevelFromXp(xp) {
+    xp = Math.max(0, Number(xp || 0));
+    var lo = 0, hi = 100;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (WEALTH_LV[mid] <= xp) lo = mid; else hi = mid - 1; }
+    return lo;
+  }
   function getCharmLevel(charm) { return Math.max(1, Math.min(CONFIG.maxLevel, Math.floor(Math.max(0, Number(charm || 0)) / 100) + 1)); }
 
   function getActiveGifts() {
@@ -999,7 +1015,8 @@
   function save() {
     saveLocal();
     if (!S || !S.me || !S.me.id || UI.isGuest) return;
-    var xpVal = Number(S.me.xp || 0), charmVal = Number(S.me.charm || 0);
+    var xpVal = Math.max(Number(S.me.xp || 0), Number(((cloud.usersMap || {})[S.me.id] || {}).xp || 0)), charmVal = Number(S.me.charm || 0);
+    S.me.xp = xpVal;
     var lv = computeLevelFromXp(xpVal), cLv = getCharmLevel(charmVal);
     var followersTotal = getMyFollowersCount(), followingTotal = getMyFollowingCount(), friendsTotal = getMyFriendsCount();
     var activeVip = getEffectiveVip(S.me);
@@ -1508,6 +1525,7 @@
       if (typeof priv.vip === "number") S.me.vip = priv.vip;
       if (typeof priv.vipExpiresAt === "number") S.me.vipExpiresAt = priv.vipExpiresAt;
       if (typeof priv.charm === "number") S.me.charm = Math.max(Number(S.me.charm || 0), priv.charm);
+      if (typeof priv.xp === "number") S.me.xp = Math.max(Number(S.me.xp || 0), priv.xp);
       if (typeof priv.isAdmin === "boolean") S.me.isAdmin = priv.isAdmin;
       if (typeof priv.verified === "boolean") S.me.verified = priv.verified;
       if (typeof priv.specialId === "string" && /^\d{7}$/.test(priv.specialId.trim()) && Number(priv.specialId.trim()) >= CONFIG.initialSpecialIdNumber) {
@@ -4093,9 +4111,9 @@
 
   /* ===== صفحات كاملة لكل أيقونة في حسابي ===== */
   var PGX = { stack: [] };
-  var PGX_TITLES = { store: "المتجر", bag: "حقيبتي", gifts: "الهدايا المستلمة", friends: "الأصدقاء", followers: "المتابعون", following: "أتابعهم", blocked: "المحظورون", settings: "الإعدادات" };
-  var PGX_VIEW = { store: "store", bag: "bag", gifts: "gifts", friends: "social", followers: "social", following: "social", blocked: "blocked", settings: "settings" };
-  var PGX_TAB = { store: "overview", bag: "bag", gifts: "overview", friends: "friends", followers: "followers", following: "following", blocked: "overview", settings: "overview" };
+  var PGX_TITLES = { wealth: "مستوى الثروة", store: "المتجر", bag: "حقيبتي", gifts: "الهدايا المستلمة", friends: "الأصدقاء", followers: "المتابعون", following: "أتابعهم", blocked: "المحظورون", settings: "الإعدادات" };
+  var PGX_VIEW = { wealth: "wealth", store: "store", bag: "bag", gifts: "gifts", friends: "social", followers: "social", following: "social", blocked: "blocked", settings: "settings" };
+  var PGX_TAB = { wealth: "overview", store: "overview", bag: "bag", gifts: "overview", friends: "friends", followers: "followers", following: "following", blocked: "overview", settings: "overview" };
   var PGX_CATS = { frame: "الإطار", ring: "الخاتم", entry: "الدخولة", ride: "الركوبة", bubble: "إطار الفقاعات", bg: "خلفية الصفحة الشخصية" };
   function pgxSetTab(tab) { UI.pftab = tab; UI.pfSocialLimit = CONFIG.socialPageSize; setTabs("profile-subtabs", "data-pftab", tab); }
   function pgxShow(name) {
@@ -4111,6 +4129,7 @@
       $("pgx-empty-name").textContent = PGX_CATS[cat];
     }
     if (name === "blocked") renderBlockedPage();
+    if (name === "wealth") renderWealthPage();
     var c = $("pgx-coins"), w = $("pf-wallet-coins"); if (c && w) c.textContent = "🪙 " + w.textContent;
     renderProfile();
     $("pgx-body").scrollTop = 0;
@@ -4120,6 +4139,24 @@
     PGX.stack.pop();
     if (PGX.stack.length) { pgxShow(PGX.stack[PGX.stack.length - 1]); return; }
     $("pgx").classList.remove("open"); pgxSetTab("overview"); renderProfile();
+  }
+  function renderWealthPage() {
+    var box = $("pgx-wealth"); if (!box) return;
+    var u = resolveLiveUser(S.me.id), xp = Number(u.xp || 0), lv = computeLevelFromXp(xp);
+    var fmt = function (n) { return Number(n).toLocaleString("en-US"); };
+    var next = lv >= 100 ? null : WEALTH_LV[lv + 1], cur = WEALTH_LV[lv];
+    var pct = next ? Math.min(100, Math.max(0, Math.round((xp - cur) / (next - cur) * 100))) : 100;
+    var rows = WEALTH_LV.map(function (v, k) {
+      return "<tr" + (k === lv ? " class='me'" : "") + "><td>Lv." + k + "</td><td>" + fmt(v) + "</td><td>" + (k >= 100 ? "—" : fmt(WEALTH_LV[k + 1] - v)) + "</td></tr>";
+    }).join("");
+    box.innerHTML =
+      "<div class='wl-card'><div class='wl-top'><b>Lv." + lv + "</b><span>" + fmt(xp) + " ثروة</span></div>" +
+      "<div class='wl-bar'><i style='width:" + pct + "%'></i></div>" +
+      "<small>" + (next ? "باقي " + fmt(next - xp) + " للوصول إلى Lv." + (lv + 1) : "وصلت لأعلى مستوى 🎉") + "</small></div>" +
+      "<h3 class='pgx-h'>ما هو مستوى الثروة؟</h3><p class='wl-p'>نظام نمو يعكس نشاطك ومساهماتك على المنصة. كلما زادت قيمة ثروتك ارتفع مستواك وفتحت امتيازات حصرية.</p>" +
+      "<h3 class='pgx-h'>كيف تزيد ثروتك؟</h3><ul class='wl-p'><li>إرسال هدايا الكوينز (باستثناء هدايا الحقيبة).</li><li>شراء العناصر من المتجر.</li></ul>" +
+      "<h3 class='pgx-h'>قواعد قيمة الثروة</h3><ul class='wl-p'><li>كل 1 كوينز يتم إنفاقه = 1 من قيمة الثروة.</li><li>هدايا الحظ: كل 10 كوينز يتم إنفاقها = 1 من قيمة الثروة.</li><li>هدايا الحقيبة لا تجمع قيمة الثروة.</li><li>إجمالي المستويات: 100 مستوى.</li></ul>" +
+      "<h3 class='pgx-h'>المطلوب للمستوى</h3><div class='wl-wrap'><table class='wl-t'><thead><tr><th>المستوى</th><th>قيمة الثروة</th><th>مطلوب للترقية</th></tr></thead><tbody>" + rows + "</tbody></table></div>";
   }
   function renderBlockedPage() {
     var ids = S.blocked || [], box = $("pgx-blocked-list"); if (!box) return;
