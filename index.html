@@ -1656,6 +1656,36 @@ html,body{overscroll-behavior-y:auto}
 #page-profile{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 #page-profile .pf-card,#page-profile .glass{contain:none !important}
 #page-profile .tabs{touch-action:pan-x pan-y}
+
+/* REAL VOICE — Wallet & Store refresh */
+.pf2-wallet{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;padding:12px!important;margin:10px 12px!important}
+.pf2-w{min-height:104px;display:flex!important;flex-direction:column!important;align-items:flex-end!important;justify-content:center!important;gap:5px!important;border:1px solid rgba(255,215,90,.65)!important;border-radius:18px!important;padding:14px!important;box-shadow:0 8px 24px rgba(0,0,0,.24)!important}
+.pf2-w.coin{background:linear-gradient(120deg,#ffb52d,#ff6b00)!important}
+.pf2-w.dia{background:linear-gradient(120deg,#9beaff,#36bce8)!important}
+.pf2-wi{font-size:26px!important}.pf2-w b{font-size:27px!important;color:#fff!important}.pf2-w span{color:#fff!important;font-size:13px!important}
+.pf2-lucky{color:#e9ce82!important}
+.pf2-actions{gap:9px!important}.pf2-btn{border:1px solid rgba(255,218,112,.55)!important;box-shadow:0 5px 14px rgba(0,0,0,.2)}
+.tp-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.tp-pkg{min-height:112px;border:1px solid #e8c56c!important;background:linear-gradient(145deg,#fff9e9,#f8e8c7)!important;color:#30230a!important;box-shadow:0 5px 15px rgba(150,100,0,.10)}
+.tp-coins{font-size:19px!important;color:#bd7900!important}.tp-price{font-size:14px!important;font-weight:800;color:#7d5720!important}
+.pgx{background:#080705!important;--card:#17130a;--card-2:#211a0c;--ink:#f8e9bd;--muted:#c4aa6a;--line:#a98532;color:#f8e9bd!important}
+.pgx-top{background:linear-gradient(135deg,#100c05,#4b3510 55%,#100c05)!important;border-bottom:1px solid #d8b64f!important;border-radius:0 0 18px 18px!important}
+.pgx .pgx-bag,.pgx .pgx-cat,.pgx .glass,.pgx .card{background:linear-gradient(145deg,#211a0c,#0d0b07)!important;color:#f8e9bd!important;border:1px solid #92722c!important}
+.pgx-h,.pgx-emptybox b{color:#f5d77e!important}
+.pgx-cats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.pgx-cat{border-radius:14px!important;box-shadow:0 4px 16px rgba(0,0,0,.35)!important}
+.pgx-cat-ic{background:linear-gradient(145deg,#5c4312,#171006)!important;border-color:#c5a13e!important}
+.pf-frame-item{display:flex;flex-direction:column!important;align-items:center!important;justify-content:space-between;gap:8px!important;padding:12px!important;min-width:0;min-height:180px;background:linear-gradient(145deg,#211a08,#090804)!important;border:1px solid #d0b45e!important;border-radius:14px!important;text-align:center}
+#pf-store-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important}
+.pf-frame-preview{width:100%!important;height:112px!important;flex:0 0 112px!important}
+.pf-frame-info{width:100%;align-items:center!important}.pf-frame-info b{color:#ffe7a0;font-size:14px!important}.pf-frame-info small{color:#d6c18c!important;font-size:11px!important}
+.pf-frame-item .btn{width:100%;min-height:34px}
+.exchange-options{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.exchange-option{display:flex;flex-direction:column;gap:6px;padding:12px 9px;border:1px solid #e4c45b;border-radius:12px;background:linear-gradient(145deg,#fff8e7,#f3e4c6);color:#382a0b;font-weight:800}
+.exchange-option b{color:#d58b19}
+.exchange-preview{padding:12px;border-radius:12px;background:#e8f8ff;color:#075b78;text-align:center;font-weight:900;margin:8px 0}
+@media(min-width:520px){#pf-store-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 </style>
   <script>
     /* حماية: لو script.js ما اشتغلش خلال 7 ثواني نعرض السبب بدل التحميل اللانهائي */

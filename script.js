@@ -2691,23 +2691,44 @@
   }
   function openConvertSheet() {
     if (UI.isGuest || !S || !S.me) { toast("سجّل الدخول بحسابك أولاً"); return; }
-    var d = Math.floor(Number(S.me.diamonds || 0));
-    var rate = Number(S.appSettings && S.appSettings.diamondToCoin); if (!(rate > 0)) rate = 1;
-    openSheet('<h3>💎 تحويل الماسات إلى عملات</h3>' +
-      '<div class="meta">رصيدك: 💎 ' + fmtCoins(d) + ' — كل 1 ماسة = ' + rate + ' عملة 🪙</div>' +
-      '<div style="display:flex;gap:8px;margin:10px 0"><input id="cv-amt" type="number" min="1" inputmode="numeric" placeholder="عدد الماسات" style="flex:1" />' +
-      '<button class="btn sm ghost" id="cv-all" type="button">الكل</button></div>' +
-      '<button class="btn block" id="cv-go" type="button">تحويل لعملات</button>');
-    $("cv-all").onclick = function () { $("cv-amt").value = String(d); };
+    var balance = Math.floor(getTotalSpendableCoins());
+    var pct = Number(S.appSettings && S.appSettings.diamondPct);
+    if (!Number.isFinite(pct)) pct = 50;
+    pct = Math.max(0, Math.min(100, pct));
+    var presets = [400000, 2000000, 2800000, 4000000, 6000000, 8000000];
+    function quote(n) { return Math.floor(n * pct / 100); }
+    openSheet('<h3>💎 استبدال العملات بماسات</h3>' +
+      '<div class="meta">رصيد العملات: 🪙 ' + fmtCoins(balance) + ' — نسبة الاستبدال: ' + pct + '%</div>' +
+      '<div class="exchange-options">' + presets.map(function (n) {
+        return '<button type="button" class="exchange-option" data-exchange="' + n + '"><span>🪙 ' + fmtCoins(n) + '</span><b>💎 ' + fmtCoins(quote(n)) + '</b></button>';
+      }).join("") + '</div>' +
+      '<label class="meta" for="cv-amt">تخصيص عدد العملات</label>' +
+      '<input id="cv-amt" type="number" min="1" max="' + balance + '" inputmode="numeric" placeholder="اكتب عدد العملات" style="width:100%;margin:8px 0" />' +
+      '<div class="exchange-preview" id="cv-preview">ستحصل على 💎 0</div>' +
+      '<button class="btn block" id="cv-go" type="button">استبدل الآن</button>');
+    function updatePreview() {
+      var n = Math.floor(Number($("cv-amt").value) || 0);
+      $("cv-preview").textContent = "ستحصل على 💎 " + fmtCoins(quote(Math.max(0, n)));
+    }
+    $("cv-amt").oninput = updatePreview;
+    var options = $("sheet").querySelectorAll("[data-exchange]");
+    for (var i = 0; i < options.length; i++) options[i].onclick = function () {
+      $("cv-amt").value = this.getAttribute("data-exchange"); updatePreview();
+    };
     $("cv-go").onclick = async function () {
-      var amt = Math.floor(Number($("cv-amt").value));
-      if (!(amt > 0)) { toast("اكتب عدد الماسات"); return; }
-      if (amt > d) { toast("رصيد الماسات غير كافٍ"); return; }
+      var amount = Math.floor(Number($("cv-amt").value));
+      if (!(amount > 0)) { toast("حدد عدد العملات"); return; }
+      if (amount > balance) { toast("رصيد العملات غير كافٍ"); return; }
+      if (!(quote(amount) > 0)) { toast("المبلغ صغير جداً للاستبدال"); return; }
+      if (!global.confirm("استبدال " + fmtCoins(amount) + " عملة مقابل " + fmtCoins(quote(amount)) + " ماسة؟")) return;
       var btn = this; btn.disabled = true;
-      var res = await callEconomyApi("convertDiamonds", { amount: amt });
+      var res = await callEconomyApi("exchangeCoinsToDiamonds", { amount: amount });
       btn.disabled = false;
-      if (res && res.ok) { toast("تم تحويل " + fmtCoins(amt) + " ماسة إلى " + fmtCoins(res.gained) + " عملة 🪙"); closeSheet(); }
-      else toast((res && res.error) || "تعذر التحويل");
+      if (res && res.ok) {
+        S.me.diamonds = Number(res.diamonds || 0);
+        toast("تم الاستبدال بنجاح 💎 " + fmtCoins(res.gained));
+        closeSheet(); renderProfile();
+      } else toast((res && res.error) || "تعذر الاستبدال");
     };
   }
   function renderFrameStore() {
