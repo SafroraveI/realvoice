@@ -3637,7 +3637,11 @@
     try {
       for (var j = 0; j < job.targets.length; j++) {
         var to = job.targets[j], res, okCount = 0;
-        if (lucky) {
+        /* إرسال الهدية للنفس مسموح دائماً. هدايا الحظ عند إرسالها للنفس
+           تُنفّذ كهدية عادية عبر خادم المحفظة حتى لا تُرفض بواسطة luckySend
+           الذي يمنع حالياً استهداف نفس الحساب. يحصل الحساب على الماسات كالمعتاد. */
+        var useLucky = lucky && String(to) !== String(me);
+        if (useLucky) {
           res = await sendOneLucky(r, g, to, qty);
           if (!(res && res.ok)) { failMsg = luckyErrorText(res); break; }
           if (res.balance != null) S.me.coins = Math.max(0, Number(res.balance));
