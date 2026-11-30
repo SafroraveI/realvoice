@@ -1678,7 +1678,7 @@ html,body{overscroll-behavior-y:auto}
   </script>
 <style id="rv-v2-style">
 /* ===== حسابي (تصميم جديد) ===== */
-.pf2{border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#0c6b38 0,#16a45c 230px,#f7f2e4 231px);padding-bottom:12px;color:#2b2415}
+.pf2{border-radius:24px;overflow:hidden;background:#f7f2e4;padding-bottom:12px;color:#2b2415}
 .pf2-hero{position:relative;padding:14px 14px 10px;color:#fff}
 .pf2-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .pf2-ic{border:0;background:rgba(255,255,255,.18);color:#fff;width:38px;height:38px;border-radius:50%;font-size:18px}
@@ -1686,9 +1686,6 @@ html,body{overscroll-behavior-y:auto}
 .pf2-id{display:flex;align-items:center;gap:12px}
 .pf2-info{min-width:0;flex:1}
 .pf2 .pf-name{display:flex;align-items:center;gap:6px;font-size:21px;font-weight:900;color:#fff}
-.pf2-idchip{--id-frame:url("https://res.cloudinary.com/plxoihz0/image/upload/v1796013486/royal-frame-512.png");--id-slice:30%;--id-bw:14px;
-  border:var(--id-bw) solid rgba(245,194,74,.55);border-image:var(--id-frame) var(--id-slice) fill / var(--id-bw) stretch;background:none;border-radius:0;
-  color:#fff;font-size:14px;font-weight:900;letter-spacing:.5px;text-shadow:0 1px 4px rgba(0,0,0,.7);padding:2px 10px;margin:6px 0;min-width:170px}
 .pf2-badges{display:flex;gap:6px;flex-wrap:wrap}
 .pf2-b{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;color:#fff}
 .pf2-b.lv{background:#0e9e8b}.pf2-b.ch{background:#d9467f}.pf2-b.ga{background:#4a8df0}
@@ -1744,6 +1741,38 @@ html,body{overscroll-behavior-y:auto}
 .pgx-emptybox{text-align:center;padding:48px 16px;color:#7a6a3d}.pgx-emptybox i{display:block;font-style:normal;font-size:52px;margin-bottom:8px}.pgx-emptybox b{display:block;font-size:17px;color:#3b2f10}
 .pgx-user{display:flex;align-items:center;gap:10px;background:#fffdf6;border:1px solid #e6c970;border-radius:16px;padding:10px;margin-bottom:8px}.pgx-user b{flex:1}
 .pgx .glass,.pgx .card{background:#fffdf6;border-color:#e6c970}
+/* ===== ترتيب حسابي (احترافي) ===== */
+.pf2-hero{background:linear-gradient(160deg,#0b6b37 0,#139a55 70%,#1db86a 100%);border-radius:0 0 30px 30px;padding:14px 14px 44px!important}
+.pf2-id{align-items:center!important;gap:14px!important;margin-top:4px}
+.pf2 .avatar.lg{width:104px!important;height:104px!important;flex:0 0 104px;border:3px solid #fff;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.pf2-info{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.pf2 .pf2-info .pf-name,.pf2 .pf2-info #pf-name{color:#fff!important;font-size:21px!important;font-weight:900!important;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pf2-idchip{position:relative;display:block;width:min(100%,300px);padding:0;border:0;background:none;margin:0}
+.pf2-idimg{display:block;width:100%;height:auto;pointer-events:none}
+.pf2-idtx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-right:13%;color:#fff;font-weight:900;font-size:clamp(12px,3.7vw,15px);letter-spacing:.4px;text-shadow:0 1px 4px rgba(0,0,0,.8);white-space:nowrap}
+.pf2-idchip.noimg{width:auto;background:rgba(0,0,0,.25);border-radius:999px;padding:6px 14px}
+.pf2-idchip.noimg .pf2-idtx{position:static;padding:0}
+.pf2-badges{gap:6px!important}
+.pf2 .pf2-b{color:#fff!important;font-size:12px!important;font-weight:800!important;padding:4px 11px!important;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.pf2 .pf2-b.lv{background:linear-gradient(135deg,#d9467f,#f06aa0)!important}
+.pf2 .pf2-b.ch{background:linear-gradient(135deg,#0e9e8b,#2fd1b8)!important}
+.pf2 .pf2-b.ga{background:linear-gradient(135deg,#3b7be0,#6aa6ff)!important}
+.pf2 .pf-bio-box{background:rgba(255,255,255,.15)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:14px!important;margin:14px 0 0!important;padding:9px 12px!important;font-size:13px}
+.pf2-stats{display:flex;gap:10px;margin:-28px 12px 0;position:relative;z-index:2}
+.pf2-stats .stat-box{flex:1;background:#fffdf6!important;border:1.5px solid #e6c970!important;border-radius:16px!important;padding:10px 4px!important;text-align:center;box-shadow:0 6px 14px rgba(90,70,20,.14)!important;color:#3b2f10!important}
+.pf2-stats .stat-box b{display:block;color:#12945a!important;font-size:20px!important;font-weight:900}
+.pf2-stats .stat-box span{color:#7a6a3d!important;font-size:12px!important;font-weight:700}
+.pf2-wallet{margin-top:14px!important;gap:12px!important}
+.pf2-w{flex-direction:column;align-items:stretch!important;gap:4px!important;padding:12px 14px!important}
+.pf2-wl{display:flex;align-items:center;gap:6px}.pf2-wl .pf2-wi{font-size:22px}.pf2-wl span:last-child{font-size:13px;font-weight:800;color:#5b4a1b}
+.pf2-w b{font-size:28px!important;line-height:1.1;text-align:end}
+/* ===== إطار الـ ID (مشترك) ===== */
+.idf{position:relative;display:block;width:min(86%,300px);margin:6px auto;padding:0;border:0;background:none;cursor:pointer}
+.idf-img{display:block;width:100%;height:auto;pointer-events:none}
+.idf-tx{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-right:13%;color:#fff;font-weight:900;font-size:clamp(12px,3.7vw,15px);letter-spacing:.4px;text-shadow:0 1px 4px rgba(0,0,0,.8);white-space:nowrap}
+.idf.noimg{width:auto;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 14px}
+.idf.noimg .idf-tx{position:static;padding:0}
+.up-who .idf{margin:6px 0;width:min(100%,260px)}
 .pr-mic{font-size:16px}.pr-me{font-size:11px;background:#1a9d58;color:#fff;border-radius:999px;padding:2px 8px;font-weight:800}
 </style>
 <link rel="stylesheet" href="ice-theme.css" />
@@ -1865,20 +1894,20 @@ html,body{overscroll-behavior-y:auto}
           <div class="avatar lg" id="pf-avatar">RV</div>
           <div class="pf2-info">
             <div class="pf-name"><span id="pf-name">مستخدم</span><span class="tag verified hidden" id="pf-verified-badge">✓ موثق</span></div>
-            <button class="pf2-idchip" id="pf-copy-id" type="button" title="نسخ ID"><span id="pf-id">ID: 1000001</span> 📋</button>
+            <button class="pf2-idchip" id="pf-copy-id" type="button" title="نسخ ID"><img class="pf2-idimg" src="https://res.cloudinary.com/plxoihz0/image/upload/v1796013486/royal-frame-512.png" alt="" onerror="this.style.display='none';this.parentNode.classList.add('noimg')"><span class="pf2-idtx"><span id="pf-id">ID: 1000001</span> 📋</span></button>
             <div class="pf2-badges"><span class="pf2-b lv" id="pf-user-level">Lv.1 (0)</span><span class="pf2-b ch" id="pf-charm-level">Lv.1 (0)</span><span class="pf2-b ga" id="pf-gender-age">—</span></div>
           </div>
         </div>
         <div class="pf-bio-box" id="pf-bio">مرحباً بك في REAL VOICE</div>
-        <div class="pf2-stats">
+      </div>
+      <div class="pf2-stats">
           <div class="stat-box" id="pf-stat-followers-btn"><b id="pf-followers-count">0</b><span>المتابعون</span></div>
           <div class="stat-box" id="pf-stat-following-btn"><b id="pf-following-count">0</b><span>أتابع</span></div>
           <div class="stat-box" id="pf-stat-friends-btn"><b id="pf-friends-count">0</b><span>الأصدقاء</span></div>
         </div>
-      </div>
       <div class="pf2-wallet" id="pf-wallet-card">
-        <div class="pf2-w coin"><span class="pf2-wi">🪙</span><div><b id="pf-wallet-coins">0</b><span>عملاتي</span></div></div>
-        <div class="pf2-w dia"><span class="pf2-wi">💎</span><div><b id="pf-wallet-diamonds">0</b><span>الماسي</span></div></div>
+        <div class="pf2-w coin"><div class="pf2-wl"><span class="pf2-wi">🪙</span><span>عملاتي</span></div><b id="pf-wallet-coins">0</b></div>
+        <div class="pf2-w dia"><div class="pf2-wl"><span class="pf2-wi">💎</span><span>الماسي</span></div><b id="pf-wallet-diamonds">0</b></div>
       </div>
       <div class="pf2-lucky">🍀 مكافآت الحظ: <b id="pf-lucky-reward-bal">0</b></div>
       <div class="pf2-actions">

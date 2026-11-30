@@ -2472,7 +2472,7 @@
         "<div class='up-bar'><button type='button' class='up-x' id='up-close'>→</button><span></span></div>" +
         "<div class='up-who'>" + avatarHTML(u, "") +
           "<div style='min-width:0'><div class='up-nm'>" + esc(u.name) + (mine ? " <small style='opacity:.8;font-size:13px'>(أنا)</small>" : "") + "</div>" +
-          "<button type='button' class='up-id' id='up-copy'>ID: " + esc(u.specialId || "—") + " ⎘</button></div></div>" +
+          idFrameHTML("up-copy", u.specialId) + "</div></div>" +
         "<div class='up-badges'>" + badges + "</div>" +
       "</div>" +
       (u.bio ? "<div class='up-bio'>" + esc(u.bio) + "</div>" : "") +
@@ -2499,6 +2499,12 @@
     h("up-more", function () { showUserSheet(id); });
   }
 
+  /* تصميم الـ ID (إطار ملكي) — بيظهر لكل المستخدمين في حسابي وفي بروفايل الغرفة */
+  var ID_FRAME_URL = "https://res.cloudinary.com/plxoihz0/image/upload/v1796013486/royal-frame-512.png";
+  function idFrameHTML(btnId, specialId) {
+    return "<button type='button' class='idf' id='" + btnId + "' title='نسخ ID'><img class='idf-img' src='" + ID_FRAME_URL + "' alt='' onerror=\"this.style.display='none';this.parentNode.classList.add('noimg')\">" +
+      "<span class='idf-tx'>ID: " + esc(specialId || "—") + " 📋</span></button>";
+  }
   function showUserSheet(id, seatIdx) {
     var u = resolveLiveUser(id), me = S.me.id, r = UI.roomId ? getRoom(UI.roomId) : null;
     var mine = id === me, mod = !!(r && isRoomModOrOwner(r, me));
@@ -2529,7 +2535,7 @@
     }
     openSheet("<div class='rv-prof'><div class='rv-prof-av'>" + avatarHTML(u, "lg") + "</div>" +
       "<div class='rv-prof-name'>" + esc(u.name) + (mine ? " <small>(أنا)</small>" : "") + "</div>" +
-      "<button class='rv-prof-id' id='us-copy' type='button'>⎘ ID:" + esc(u.specialId || "—") + "</button>" +
+      idFrameHTML("us-copy", u.specialId) +
       "<div class='rv-prof-badges'><span class='b1'>" + lvl + " ⭐</span><span class='b2'>" + ch + " 💎</span>" + (vip ? "<span class='b3'>VIP " + vip + " 👑</span>" : "") + "</div>" +
       (u.bio ? "<div class='meta' style='margin:-4px 0 12px'>" + esc(u.bio) + "</div>" : "") +
       (btns ? "<div class='rv-prof-panel'>" + btns + "</div>" : "") + "</div>");
