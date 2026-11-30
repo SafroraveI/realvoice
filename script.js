@@ -2691,24 +2691,23 @@
   }
   function openConvertSheet() {
     if (UI.isGuest || !S || !S.me) { toast("سجّل الدخول بحسابك أولاً"); return; }
-    var balance = Math.floor(getTotalSpendableCoins());
-    var pct = Number(S.appSettings && S.appSettings.diamondPct);
-    if (!Number.isFinite(pct)) pct = 50;
-    pct = Math.max(0, Math.min(100, pct));
-    var presets = [400000, 2000000, 2800000, 4000000, 6000000, 8000000];
-    function quote(n) { return Math.floor(n * pct / 100); }
-    openSheet('<h3>💎 استبدال العملات بماسات</h3>' +
-      '<div class="meta">رصيد العملات: 🪙 ' + fmtCoins(balance) + ' — نسبة الاستبدال: ' + pct + '%</div>' +
+    var diamonds = Math.max(0, Math.floor(Number(S.me.diamonds || 0)));
+    var rate = Number(S.appSettings && S.appSettings.diamondToCoin);
+    if (!Number.isFinite(rate) || rate <= 0) rate = 0.5;
+    var presets = [800000, 4000000, 5600000, 8000000, 12000000, 16000000];
+    function quote(n) { return Math.floor(n * rate); }
+    openSheet('<h3>💎 تحويل الماسات إلى عملات</h3>' +
+      '<div class="meta">رصيد الماسات: 💎 ' + fmtCoins(diamonds) + ' — كل ماسة = ' + rate + ' عملة</div>' +
       '<div class="exchange-options">' + presets.map(function (n) {
-        return '<button type="button" class="exchange-option" data-exchange="' + n + '"><span>🪙 ' + fmtCoins(n) + '</span><b>💎 ' + fmtCoins(quote(n)) + '</b></button>';
+        return '<button type="button" class="exchange-option" data-exchange="' + n + '"><span>💎 ' + fmtCoins(n) + '</span><b>🪙 ' + fmtCoins(quote(n)) + '</b></button>';
       }).join("") + '</div>' +
-      '<label class="meta" for="cv-amt">تخصيص عدد العملات</label>' +
-      '<input id="cv-amt" type="number" min="1" max="' + balance + '" inputmode="numeric" placeholder="اكتب عدد العملات" style="width:100%;margin:8px 0" />' +
-      '<div class="exchange-preview" id="cv-preview">ستحصل على 💎 0</div>' +
+      '<label class="meta" for="cv-amt">تخصيص عدد الماسات</label>' +
+      '<input id="cv-amt" type="number" min="1" max="' + diamonds + '" inputmode="numeric" placeholder="اكتب عدد الماسات" style="width:100%;margin:8px 0" />' +
+      '<div class="exchange-preview" id="cv-preview">ستحصل على 🪙 0</div>' +
       '<button class="btn block" id="cv-go" type="button">استبدل الآن</button>');
     function updatePreview() {
       var n = Math.floor(Number($("cv-amt").value) || 0);
-      $("cv-preview").textContent = "ستحصل على 💎 " + fmtCoins(quote(Math.max(0, n)));
+      $("cv-preview").textContent = "ستحصل على 🪙 " + fmtCoins(quote(Math.max(0, n)));
     }
     $("cv-amt").oninput = updatePreview;
     var options = $("sheet").querySelectorAll("[data-exchange]");
@@ -2717,18 +2716,19 @@
     };
     $("cv-go").onclick = async function () {
       var amount = Math.floor(Number($("cv-amt").value));
-      if (!(amount > 0)) { toast("حدد عدد العملات"); return; }
-      if (amount > balance) { toast("رصيد العملات غير كافٍ"); return; }
-      if (!(quote(amount) > 0)) { toast("المبلغ صغير جداً للاستبدال"); return; }
-      if (!global.confirm("استبدال " + fmtCoins(amount) + " عملة مقابل " + fmtCoins(quote(amount)) + " ماسة؟")) return;
+      if (!(amount > 0)) { toast("اكتب عدد الماسات"); return; }
+      if (amount > diamonds) { toast("رصيد الماسات غير كافٍ"); return; }
+      if (!(quote(amount) > 0)) { toast("المبلغ صغير جداً للتحويل"); return; }
+      if (!global.confirm("تحويل " + fmtCoins(amount) + " ماسة إلى " + fmtCoins(quote(amount)) + " عملة؟")) return;
       var btn = this; btn.disabled = true;
-      var res = await callEconomyApi("exchangeCoinsToDiamonds", { amount: amount });
+      var res = await callEconomyApi("convertDiamonds", { amount: amount });
       btn.disabled = false;
       if (res && res.ok) {
         S.me.diamonds = Number(res.diamonds || 0);
-        toast("تم الاستبدال بنجاح 💎 " + fmtCoins(res.gained));
-        closeSheet(); renderProfile();
-      } else toast((res && res.error) || "تعذر الاستبدال");
+        S.me.coins = Number(res.balance || 0);
+        toast("تم التحويل بنجاح 🪙 " + fmtCoins(res.gained) + " عملة — تقدر تستخدمها في الغرف");
+        closeSheet(); renderProfile(); renderTop();
+      } else toast((res && res.error) || "تعذر التحويل");
     };
   }
   function renderFrameStore() {

@@ -522,7 +522,7 @@ function fillTopupSettings(){
   arr=arr.filter(p=>p&&Number(p.coins)>0&&Number(p.price)>0).map(p=>[Number(p.coins),Number(p.price)]);
   $("tp-pk").value=(arr.length?arr:DEF_PK).map(p=>p[0]+"="+p[1]).join("\n");
   $("tp-dpct").value=SET.diamondPct!=null?SET.diamondPct:50;
-  $("tp-drate").value=SET.diamondToCoin!=null?SET.diamondToCoin:1;
+  $("tp-drate").value=SET.diamondToCoin!=null?SET.diamondToCoin:0.5;
 }
 $("tp-save").onclick=()=>run(async()=>{
   const pay=$("tp-pay").value.trim().replace(/\s+/g,"");
