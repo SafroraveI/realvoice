@@ -1686,7 +1686,9 @@ html,body{overscroll-behavior-y:auto}
 .pf2-id{display:flex;align-items:center;gap:12px}
 .pf2-info{min-width:0;flex:1}
 .pf2 .pf-name{display:flex;align-items:center;gap:6px;font-size:21px;font-weight:900;color:#fff}
-.pf2-idchip{border:0;background:rgba(0,0,0,.22);color:#fff;border-radius:999px;padding:4px 12px;font-size:13px;margin:6px 0}
+.pf2-idchip{--id-frame:url("https://res.cloudinary.com/plxoihz0/image/upload/v1796013486/royal-frame-512.png");--id-slice:30%;--id-bw:14px;
+  border:var(--id-bw) solid rgba(245,194,74,.55);border-image:var(--id-frame) var(--id-slice) fill / var(--id-bw) stretch;background:none;border-radius:0;
+  color:#fff;font-size:14px;font-weight:900;letter-spacing:.5px;text-shadow:0 1px 4px rgba(0,0,0,.7);padding:2px 10px;margin:6px 0;min-width:170px}
 .pf2-badges{display:flex;gap:6px;flex-wrap:wrap}
 .pf2-b{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;color:#fff}
 .pf2-b.lv{background:#0e9e8b}.pf2-b.ch{background:#d9467f}.pf2-b.ga{background:#4a8df0}
