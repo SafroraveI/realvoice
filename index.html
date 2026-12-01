@@ -2814,6 +2814,28 @@ html,body{overscroll-behavior-y:auto}
 #room-view #room-seats .seat,#room-view .seat{position:relative}
 .seat-mutebadge{position:absolute;z-index:12;right:2px;top:calc(var(--A,64px) - 22px);width:22px;height:22px;border-radius:50%;background:#ef4444;color:#fff;font-size:12px;line-height:22px;text-align:center;box-shadow:0 0 0 2px #1d1048,0 2px 6px rgba(0,0,0,.5);pointer-events:none}
 </style>
-<script src="./script.js?v=49"></script>
+<style id="rv-fix-v3">
+/* ===== إطار الصورة: الصورة بتتظبط على فتحة الإطار (مقاسة تلقائياً) والإطار يطلع بحجم ثابت حوالين الدايرة ===== */
+.has-profile-frame:not(#_):not(#_):not(#_){--fh:.58;--fo:1.4;--fcx:.5;--fcy:.5;position:relative!important;overflow:visible!important;border-color:transparent!important;background:transparent!important}
+.has-profile-frame:not(#_):not(#_):not(#_)>.profile-frame-overlay{position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;width:calc(var(--fo)*100%)!important;height:calc(var(--fo)*100%)!important;max-width:none!important;max-height:none!important;transform:translate(calc(var(--fcx)*-100%),calc(var(--fcy)*-100%))!important;object-fit:contain!important;z-index:6!important;pointer-events:none!important;display:block!important}
+.has-profile-frame:not(#_):not(#_):not(#_)>.avatar-photo{position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;width:calc(var(--fo)*var(--fh)*104%)!important;height:calc(var(--fo)*var(--fh)*104%)!important;max-width:none!important;max-height:none!important;transform:translate(-50%,-50%)!important;border-radius:50%!important;object-fit:cover!important;z-index:2!important}
+.has-profile-frame:not(#_):not(#_):not(#_)>span{position:relative;z-index:2}
+/* بروفايل الغرفة: أصغر */
+.rpf-av{margin:14px auto 12px!important}
+.rpf-av .avatar.lg:not(#_):not(#_):not(#_){width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;max-width:58px!important;max-height:58px!important}
+.rpf-hero{padding:6px 12px 4px!important}
+.rpf-name{font-size:15px!important;margin-top:2px!important}
+.rpf .idf{width:min(52%,135px)!important;margin:2px auto!important}
+.rpf .idf-tx{font-size:9.5px!important}
+.rpf-roles{margin-top:3px!important}.rpf-role{font-size:10px!important;padding:2px 8px!important}
+.rpf-stats{padding:2px 12px 6px!important;gap:6px!important}
+.rpf-stat{padding:5px 2px!important}.rpf-stat b{font-size:14px!important}.rpf-stat span{font-size:10px!important}
+.rpf-bio{margin:0 12px 6px!important;padding:6px 10px!important;font-size:11.5px!important}
+.rpf-sec{padding:0 12px 6px!important}.rpf-chip{padding:5px 10px!important;font-size:11px!important}
+.rpf-actions{padding:8px 12px calc(10px + var(--safe-bot,0px))!important}
+.rpf-follow{height:38px!important;font-size:13px!important}
+.rpf-circ{width:46px!important}.rpf-circ i{width:38px!important;height:38px!important;font-size:17px!important}.rpf-circ span{font-size:10px!important}
+</style>
+<script src="./script.js?v=50"></script>
 </body>
 </html>

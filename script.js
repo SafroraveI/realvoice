@@ -120,6 +120,45 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  /* ===== ضبط الإطار تلقائياً: بنقيس "الفتحة" الشفافة جوه الإطار ونظبط حجم الصورة عليها (الإطار ما يغطيش الصورة) ===== */
+  var FRAME_FIT = {}, FRAME_FIT_DEFAULT = { h: 0.58, cx: 0.5, cy: 0.5 };
+  global.rvFrameFit = function (img) {
+    try {
+      var par = img && img.parentNode, url = img && (img.currentSrc || img.src);
+      if (!par || !url) return;
+      function apply(m) { par.style.setProperty("--fh", m.h); par.style.setProperty("--fcx", m.cx); par.style.setProperty("--fcy", m.cy); }
+      if (FRAME_FIT[url]) { apply(FRAME_FIT[url]); return; }
+      if (FRAME_FIT[url] === 0) { apply(FRAME_FIT_DEFAULT); return; }
+      var im = new Image(); im.crossOrigin = "anonymous";
+      im.onload = function () {
+        var m = null;
+        try {
+          var N = 160, c = document.createElement("canvas"); c.width = N; c.height = N;
+          var x = c.getContext("2d"); x.drawImage(im, 0, 0, N, N);
+          var d = x.getImageData(0, 0, N, N).data;
+          var open = function (k) { return d[k * 4 + 3] < 40; };
+          var start = (N >> 1) * N + (N >> 1);
+          if (open(start)) {
+            var seen = new Uint8Array(N * N), st = [start], minx = N, maxx = 0, miny = N, maxy = 0; seen[start] = 1;
+            while (st.length) {
+              var k = st.pop(), px = k % N, py = (k / N) | 0;
+              if (px < minx) minx = px; if (px > maxx) maxx = px; if (py < miny) miny = py; if (py > maxy) maxy = py;
+              var nb = [px > 0 ? k - 1 : -1, px < N - 1 ? k + 1 : -1, py > 0 ? k - N : -1, py < N - 1 ? k + N : -1];
+              for (var q = 0; q < 4; q++) { var t = nb[q]; if (t >= 0 && !seen[t] && open(t)) { seen[t] = 1; st.push(t); } }
+            }
+            var enclosed = minx > 0 && miny > 0 && maxx < N - 1 && maxy < N - 1; /* لو الفتحة بتوصل لحرف الصورة يبقى مش فتحة حقيقية */
+            if (enclosed) {
+              var w = (maxx - minx + 1) / N, h = (maxy - miny + 1) / N;
+              m = { h: Math.max(0.3, Math.min(0.95, Math.min(w, h))), cx: (minx + maxx + 1) / 2 / N, cy: (miny + maxy + 1) / 2 / N };
+            }
+          }
+        } catch (e) { m = null; }
+        FRAME_FIT[url] = m || 0; apply(m || FRAME_FIT_DEFAULT);
+      };
+      im.onerror = function () { FRAME_FIT[url] = 0; apply(FRAME_FIT_DEFAULT); };
+      im.src = url;
+    } catch (e) { /* */ }
+  };
   function initials(n) { n = String(n || "").trim(); return n ? n.slice(0, 2) : "RV"; }
   function now() { return Date.now(); }
   function serverTs() {
@@ -2208,7 +2247,7 @@
     var photo = u && u.photo ? '<img class="avatar-photo" src="' + esc(u.photo) + '" alt="' + esc(u.name || "avatar") + '" loading="lazy" onerror="this.style.display=\'none\';" />' : '<span>' + esc(initials(u && u.name)) + '</span>';
     var f = u && u.activeProfileFrame;
     var validFrame = f && f.imageUrl && (!Number(f.expiresAt) || Number(f.expiresAt) > Date.now());
-    return photo + (validFrame ? '<img class="profile-frame-overlay" src="' + esc(f.imageUrl) + '" alt="" aria-hidden="true" />' : '');
+    return photo + (validFrame ? '<img class="profile-frame-overlay" src="' + esc(f.imageUrl) + '" alt="" aria-hidden="true" onload="rvFrameFit(this)" />' : '');
   }
   function avatarHTML(u, cls) {
     var vipCls = getEffectiveVip(u) > 0 ? " vip-ring" : "";
