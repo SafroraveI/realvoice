@@ -2782,6 +2782,38 @@ html,body{overscroll-behavior-y:auto}
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.22.0.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.22.0/AgoraRTC_N.js';document.head.appendChild(s);"></script>
   <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>
-<script src="./script.js?v=47"></script>
+<style id="rv-fix-v2">
+/* ===== إصلاحات: إطار الصورة في حسابي + حجم الـ ID + بروفايل الغرفة + أيقونة الميوت ===== */
+/* 1) صورة حسابي: مربعة دايماً + الإطار ما يتمطّش */
+#page-profile #pf-avatar.avatar.lg{width:92px!important;height:92px!important;min-width:92px!important;max-width:92px!important;min-height:92px!important;max-height:92px!important;flex:0 0 92px!important;aspect-ratio:1/1!important;border-radius:50%!important;padding:0!important;align-self:center;overflow:visible!important}
+#page-profile #pf-avatar.avatar.lg.has-profile-frame{border:0!important;box-shadow:none!important;background:transparent!important}
+#page-profile #pf-avatar.avatar.lg>.avatar-photo{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important}
+.avatar.has-profile-frame>.profile-frame-overlay,.seat-orb.has-profile-frame>.profile-frame-overlay{object-fit:contain!important}
+/* 2) قسم الـ ID أصغر */
+.pf2-idchip{width:min(100%,175px)!important}
+.pf2-idtx{font-size:11px!important;letter-spacing:.2px!important}
+.idf{width:min(70%,175px)!important}
+.idf-tx{font-size:11px!important;letter-spacing:.2px!important}
+.up-who .idf{width:min(100%,160px)!important}
+/* 3) بروفايل الغرفة أصغر */
+.rpf-hero{padding:10px 14px 6px!important}
+.rpf-av{margin:8px auto 6px!important}
+.rpf-av .avatar.lg{width:78px!important;height:78px!important;min-width:78px!important;border-width:2px!important;box-shadow:0 0 0 3px rgba(166,120,185,.35),0 0 16px rgba(166,120,185,.7)!important}
+.rpf-av .avatar.lg.has-profile-frame{border:0!important;box-shadow:none!important;background:transparent!important}
+.rpf-name{font-size:17px!important;margin-top:4px!important}
+.rpf-roles{margin-top:5px!important}.rpf-role{font-size:10.5px!important;padding:2px 9px!important}
+.rpf .idf{width:min(60%,160px)!important;margin:3px auto!important}
+.rpf-stats{padding:2px 14px 8px!important;gap:8px!important}
+.rpf-stat{padding:6px 2px!important;border-radius:12px!important}.rpf-stat b{font-size:16px!important}.rpf-stat span{font-size:10.5px!important}
+.rpf-bio{margin:0 14px 8px!important;padding:7px 12px!important;font-size:12px!important}
+.rpf-sec{padding:0 14px 8px!important;gap:6px!important}.rpf-chip{padding:6px 11px!important;font-size:11.5px!important}
+.rpf-actions{padding:10px 14px calc(12px + var(--safe-bot,0px))!important}
+.rpf-follow{height:42px!important;font-size:14px!important}
+.rpf-circ{width:50px!important}.rpf-circ i{width:42px!important;height:42px!important;font-size:19px!important}.rpf-circ span{font-size:10.5px!important}
+/* 4) أيقونة الميوت على المقعد (برّه الدايرة عشان ما تتقصّش ولا يغطيها الإطار) */
+#room-view #room-seats .seat,#room-view .seat{position:relative}
+.seat-mutebadge{position:absolute;z-index:12;right:2px;top:calc(var(--A,64px) - 22px);width:22px;height:22px;border-radius:50%;background:#ef4444;color:#fff;font-size:12px;line-height:22px;text-align:center;box-shadow:0 0 0 2px #1d1048,0 2px 6px rgba(0,0,0,.5);pointer-events:none}
+</style>
+<script src="./script.js?v=49"></script>
 </body>
 </html>
