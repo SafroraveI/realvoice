@@ -4238,7 +4238,7 @@
       for (var i = 0; i < rows.length; i++) rows[i].onclick = function () { inviteFriendToRoom(this.getAttribute("data-user")); closeSheet(); toast("\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u062f\u0639\u0648\u0629 \u2705"); };
     }
     on("room-friends-btn", openInvite); on("room-mail-btn", openInvite);
-    on("room-cup-btn", openRoomCup); on("gift-cup-banner", openGiftCup);
+    on("room-cup-btn", openRoomCup); on("room-cup-top", function () { var b = $("room-cup-btn"); if (b) b.click(); }); on("gift-cup-banner", openGiftCup);
     on("room-cup-strip", openRoomCup);
     on("room-id-chip", function () { var r = getRoom(UI.roomId); if (!r) return; var v = roomDisplayId(r); try { navigator.clipboard.writeText(v); } catch (e) { /* */ } toast("تم نسخ ID الغرفة: " + v + " ✅"); });
     on("gift-cup-back", function () { $("gift-cup-page").classList.remove("open"); });
