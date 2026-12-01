@@ -333,6 +333,9 @@
     .user-search-btn .usb-fallback { display: none; font-size: 16px; }
     .user-search-btn.noimg .usb-fallback { display: block; }
     .search-fab-row + .top-banners { padding-top: 6px; }
+    /* خلفية واجهة التطبيق (الرئيسية) خلف البنرات */
+    #app.home-bg { background-image: url("https://res.cloudinary.com/plxoihz0/image/upload/v1796097824/file_000000008bd08210880a95f7b6b8d456.png"); background-size: cover; background-position: center top; background-repeat: no-repeat; background-attachment: fixed; }
+    #app.home-bg #page-home, #app.home-bg .search-fab-row, #app.home-bg .top-banners { background: transparent; }
     /* Top banners (من لوحة التحكم) */
     .top-banners { padding: calc(8px + var(--safe-top)) 12px 6px; background: var(--bg); }
     .tb-track { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 18px; }
@@ -2093,7 +2096,7 @@ html,body{overscroll-behavior-y:auto}
     <button class="btn sm ok" id="update-app-btn" type="button">تحديث الآن</button>
   </div>
 
-  <div id="app">
+  <div id="app" class="home-bg">
     <div id="search-fab-row" class="search-fab-row">
       <button id="user-search-btn" class="user-search-btn" type="button" aria-label="بحث عن مستخدم" title="بحث عن مستخدم">
         <img src="https://res.cloudinary.com/plxoihz0/image/upload/v1796096439/file_00000000433c8210bb8d6ad351a88736.png" alt="" onerror="this.style.display='none';this.parentNode.classList.add('noimg')"><span class="usb-fallback">🔍</span>
@@ -2258,7 +2261,6 @@ html,body{overscroll-behavior-y:auto}
     <!-- الشريط السفلي -->
     <nav class="bottom-nav">
       <button class="navbtn active" data-page="home" type="button"><span>🏠</span><span>الرئيسية</span></button>
-      <button class="navbtn" data-page="rooms" type="button"><span>🎙️</span><span>الغرف</span></button>
       <button class="navbtn" data-page="friends" type="button">
         <span>👥</span><span>الأصدقاء</span>
         <span class="badge-dot hidden" id="friends-badge">0</span>
