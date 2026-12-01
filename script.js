@@ -1741,7 +1741,7 @@
 
     UI.authSigningIn = true;
     var btn = $("google-login-btn");
-    if (btn) { btn.disabled = true; btn.textContent = "\u062c\u0627\u0631\u064a \u0627\u0644\u0627\u062a\u0635\u0627\u0644 \u0628\u0640 Google..."; }
+    if (btn) { btn.disabled = true; btn.style.opacity = ".55"; }
     try {
       var provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
@@ -1771,7 +1771,7 @@
       setAuthError("\u062a\u0639\u0630\u0631 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u062d\u0633\u0627\u0628 Google (" + (code || "error") + "): " + (e && e.message ? e.message : "\u062e\u0637\u0623"));
     } finally {
       UI.authSigningIn = false;
-      if (btn) { btn.disabled = false; btn.textContent = "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u062d\u0633\u0627\u0628 Google"; }
+      if (btn) { btn.disabled = false; btn.style.opacity = ""; }
     }
   }
 
