@@ -2280,6 +2280,7 @@
     if (sh && sh.classList.contains("open")) { closeSheet(); return true; }
     var upg = $("up-page"); if (upg && upg.classList.contains("open")) { closeUserProfile(); return true; }
     if (cup && cup.classList.contains("open")) { cup.classList.remove("open"); return true; }
+    var usp = $("us-page"); if (usp && usp.classList.contains("open")) { closeUserSearch(); return true; }
     if (UI.dmId) { closeDM(); return true; }
     if (UI.roomId) { minimizeRoom(); return true; }
     if (UI.page && UI.page !== "home") { showPage("home"); return true; }
@@ -2401,7 +2402,6 @@
     fillRooms("home-rooms", list);
     updateMyRoomCard();
     renderHomeBanners();
-    renderSearchUsers();
   }
 
   function renderRooms() {
@@ -3023,8 +3023,7 @@
     tabsOf("rooms-tabs", "data-rfilter", function (v) { UI.rfilter = v; renderRooms(); });
     tabsOf("friends-tabs", "data-ftab", function (v) { UI.ftab = v; renderFriends(); });
     tabsOf("profile-subtabs", "data-pftab", function (v) { UI.pftab = v; renderProfile(); });
-    on("search-input", function () { UI.query = this.value; $("search-clear-btn").classList.toggle("hidden", !this.value); renderHome(); }, "input");
-    on("search-clear-btn", function () { $("search-input").value = ""; UI.query = ""; this.classList.add("hidden"); renderHome(); });
+    on("user-search-btn", function () { openUserSearch(); });
     on("find-input", function () { UI.findQ = this.value; renderFriends(); }, "input");
     on("pf-social-search", function () { UI.pfSocialQ = this.value; renderProfile(); }, "input");
     on("pf-social-load-more", function () { UI.pfSocialLimit += CONFIG.socialPageSize; renderProfile(); });
@@ -4485,18 +4484,51 @@
     }).join("") : "<div class='gift-showcase-empty'>لا يوجد سجل بعد</div>";
   }
 
-  function renderSearchUsers() {
-    var box = $("search-users"); if (!box || !S) return;
-    var q = (UI.query || "").trim().toLowerCase();
-    if (!q) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  /* ===== صفحة البحث عن مستخدم (بالاسم أو ID) ===== */
+  function ensureUserSearchPage() {
+    if ($("us-page")) return;
+    var st = document.createElement("style"); st.id = "us-style";
+    st.textContent =
+      "#us-page{position:fixed;inset:0;z-index:240;background:var(--bg,#070910);color:var(--text,#fff);display:none;flex-direction:column}" +
+      "#us-page.open{display:flex}" +
+      ".us-head{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--safe-top,0px)) 12px 10px;background:var(--card,#11172a);border-bottom:1px solid var(--line,rgba(255,255,255,.08))}" +
+      ".us-back{width:38px;height:38px;border-radius:50%;border:0;background:var(--card-2,#192034);color:inherit;font-size:18px;font-weight:800;flex:0 0 auto}" +
+      ".us-head input{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid var(--line,rgba(255,255,255,.1));background:var(--card-2,#192034);color:inherit;padding:0 12px;font:inherit;font-size:14px}" +
+      ".us-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(20px + var(--safe-bot,0px))}" +
+      ".us-hint{text-align:center;color:var(--muted,#9aa3b5);font-size:13px;padding:40px 12px;line-height:1.8}";
+    document.head.appendChild(st);
+    var pg = document.createElement("div"); pg.id = "us-page";
+    pg.innerHTML = '<div class="us-head"><button class="us-back" id="us-back" type="button">\u2192</button>' +
+      '<input id="us-input" type="search" placeholder="\u0627\u0628\u062d\u062b \u0628\u0627\u0633\u0645 \u0627\u0644\u0645\u0633\u062a\u062e\u062f\u0645 \u0623\u0648 \u0631\u0642\u0645 ID" autocomplete="off" /></div>' +
+      '<div class="us-body" id="us-body"></div>';
+    document.body.appendChild(pg);
+    $("us-back").onclick = closeUserSearch;
+    $("us-input").addEventListener("input", renderUserSearch);
+  }
+  function openUserSearch() {
+    ensureUserSearchPage();
+    $("us-page").classList.add("open");
+    $("us-input").value = "";
+    renderUserSearch();
+    setTimeout(function () { try { $("us-input").focus(); } catch (e) { /* */ } }, 80);
+  }
+  function closeUserSearch() {
+    var pg = $("us-page"); if (pg) pg.classList.remove("open");
+    var inp = $("us-input"); if (inp) inp.blur();
+  }
+  function renderUserSearch() {
+    var box = $("us-body"); if (!box || !S) return;
+    var q = ($("us-input").value || "").trim().toLowerCase();
+    if (!q) { box.innerHTML = '<div class="us-hint">\ud83d\udd0d \u0627\u0643\u062a\u0628 \u0627\u0633\u0645 \u0623\u064a \u0645\u0633\u062a\u062e\u062f\u0645 \u0623\u0648 \u0631\u0642\u0645 \u0627\u0644\u0640 ID \u0644\u0644\u0628\u062d\u062b \u0639\u0646\u0647</div>'; return; }
     var ids = Object.keys(cloud.usersMap || {}).filter(function (k) {
       if (k === S.me.id || isBlockedEitherWay(k)) return false;
       var u = cloud.usersMap[k] || {};
       if (u.hideFromSearch) return false;
-      return String(u.name || "").toLowerCase().indexOf(q) >= 0 || String(u.specialId || "") === q;
-    }).slice(0, 8);
-    box.classList.toggle("hidden", !ids.length);
-    box.innerHTML = ids.map(function (id) { return personRow(id, "ID: " + esc(resolveLiveUser(id).specialId || "—")); }).join("");
+      var sid = String(u.specialId || "");
+      return String(u.name || "").toLowerCase().indexOf(q) >= 0 || sid === q || (q.length >= 3 && /^\d+$/.test(q) && sid.indexOf(q) === 0);
+    }).slice(0, 30);
+    box.innerHTML = ids.length ? ids.map(function (id) { return personRow(id, "ID: " + esc(resolveLiveUser(id).specialId || "\u2014")); }).join("") :
+      '<div class="us-hint">\u0644\u0627 \u062a\u0648\u062c\u062f \u0646\u062a\u0627\u0626\u062c</div>';
     var rows = box.querySelectorAll("[data-user]");
     for (var i = 0; i < rows.length; i++) rows[i].onclick = function () { showUserSheet(this.getAttribute("data-user")); };
   }
@@ -4583,7 +4615,6 @@
     [["pf-stat-followers-btn", "followers"], ["pf-stat-following-btn", "following"], ["pf-stat-friends-btn", "friends"]].forEach(function (p) {
       on(p[0], function () { openPgx(p[1]); });
     });
-    on("search-go-btn", function () { UI.query = ($("search-input") && $("search-input").value) || ""; renderHome(); });
     on("mmini-toggle", musicToggle);
     on("mmini-skip", musicSkip);
     on("mmini-open", function () { if (global.__rvOpenMusic) global.__rvOpenMusic(); });
