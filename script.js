@@ -552,8 +552,39 @@
       spkBtn.textContent = muted ? "\ud83d\udd07 \u0645\u0643\u062a\u0648\u0645" : "\ud83d\udd0a \u0627\u0644\u0633\u0645\u0627\u0639\u0629";
     }
   }
+  /* الصوت يتسمع فقط من اللي قاعد على مقعد (وغير مكتوم). أي حد اتشال من المقعد صوته يتقطع عند الكل */
+  function seatedAgoraMap(room) {
+    var m = {};
+    if (room && Array.isArray(room.seats)) room.seats.forEach(function (s) { if (s && s.uid && !s.muted) m[uidToAgoraNum(s.uid)] = true; });
+    return m;
+  }
+  function isRemoteAllowedToSpeak(user) {
+    var room = getRoom(UI.roomId || UI.floatingRoomId);
+    if (!room || !Array.isArray(room.seats)) return true; /* لسه البيانات ماوصلتش: reconcile هيصلحها بعدين */
+    return !!seatedAgoraMap(room)[user.uid];
+  }
+  function reconcileRemoteAudio() {
+    if (!voice.client || !Array.isArray(voice.client.remoteUsers)) return;
+    var room = getRoom(UI.roomId || UI.floatingRoomId);
+    if (!room || !Array.isArray(room.seats)) return;
+    var ok = seatedAgoraMap(room);
+    voice.client.remoteUsers.forEach(function (u) {
+      if (!u) return;
+      if (ok[u.uid]) {
+        if (u.hasAudio) {
+          if (u.audioTrack) { try { u.audioTrack.setVolume(UI.roomSpeakerMuted ? 0 : roomVol()); u.audioTrack.play(); } catch (e) { /* */ } }
+          else subscribeAndPlayRemoteUser(u, "audio");
+        }
+      } else if (u.audioTrack) {
+        try { u.audioTrack.stop(); } catch (e) { /* */ }
+        try { var pr = voice.client.unsubscribe(u, "audio"); if (pr && pr.catch) pr.catch(function () { /* */ }); } catch (e) { /* */ }
+        if (voice.speakingNums) delete voice.speakingNums[u.uid];
+      }
+    });
+  }
   async function subscribeAndPlayRemoteUser(user, mediaType) {
     if (!voice.client || !user || (!UI.roomId && !UI.floatingRoomId)) return;
+    if (mediaType === "audio" && !isRemoteAllowedToSpeak(user)) return;
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
         await voice.client.subscribe(user, mediaType);
@@ -869,8 +900,8 @@
     if (msg) { box.textContent = msg; box.classList.remove("hidden"); }
     else { box.textContent = ""; box.classList.add("hidden"); }
   }
-  function onDb(key, ref, ev, fn) {
-    ref.on(ev, fn);
+  function onDb(key, ref, ev, fn, errFn) {
+    if (errFn) ref.on(ev, fn, errFn); else ref.on(ev, fn);
     (listenersMap[key] = listenersMap[key] || []).push({ ref: ref, ev: ev, fn: fn });
   }
   function offDb(key) {
@@ -1333,7 +1364,8 @@
       if (localMySeatIdx >= 0 && localMySeatIdx < seats.length && !cloudHasMe) {
         var recentLocalAction = (now() - (UI.pendingSeatActionAt || 0)) < 2500;
         var slotFreeInCloud = !seats[localMySeatIdx].uid && !seats[localMySeatIdx].locked;
-        if (recentLocalAction || slotFreeInCloud) {
+        /* لو اتشال من المقعد من حد تاني: لا نرجّعه محلياً (كان ده سبب استمرار الصوت بعد الإزالة) */
+        if (recentLocalAction) {
           seats[localMySeatIdx].uid = myId;
           seats[localMySeatIdx].muted = !!existing.seats[localMySeatIdx].muted;
         }
@@ -1628,13 +1660,14 @@
           leaveRoom(true);
         } else {
           syncMicHardwareState();
+          reconcileRemoteAudio();
           syncRoomMusicPlayer(cur);
           renderRoom();
         }
       } else if (UI.floatingRoomId) {
         var fRoom = getRoom(UI.floatingRoomId);
         if (!fRoom) { UI.floatingRoomId = null; renderFloatingOrb(); }
-        else syncRoomMusicPlayer(fRoom);
+        else { syncMicHardwareState(); reconcileRemoteAudio(); syncRoomMusicPlayer(fRoom); }
       }
       renderFloatingOrb();
       if (UI.page === "home") renderHome();
@@ -3207,7 +3240,6 @@
     var s = r.seats[i], mod = isRoomModOrOwner(r, me);
     if (s.uid) return;
     if (s.locked && !mod) { toast("\u0647\u0630\u0627 \u0627\u0644\u0645\u0642\u0639\u062f \u0645\u0642\u0641\u0644"); return; }
-    if (s.vip && !mod && getEffectiveVip(S.me) < 1) { toast("\u0645\u0642\u0639\u062f VIP"); return; }
     var oldIdx = seatIndexOf(r, me);
     if (oldIdx >= 0) {
       UI.pendingSeatActionAt = now();
@@ -3736,6 +3768,10 @@
     if (!ev) return;
     var key = ev.k || ((ev.from || "") + ">" + (ev.to || "") + ":" + (ev.giftId || ev.gid || "") + ":" + (ev.t || ""));
     if (gbSeen[key]) return; gbSeen[key] = 1;
+    /* منع تكرار نفس الهدية (السيرفر + الكلاينت بيكتبوا نفس الحدث): نفس المرسل/المستلم/الهدية خلال 4 ثواني = شريط واحد */
+    var sig = (ev.from || "") + ">" + (ev.to || "") + ":" + (ev.giftId || ev.gid || ""), tn = Date.now();
+    if (gbSeen["sig:" + sig] && tn - gbSeen["sig:" + sig] < 4000) return;
+    gbSeen["sig:" + sig] = tn;
     if (gbQueue.length >= 8) gbQueue.shift(); /* منع التكدس */
     gbQueue.push(ev); gbNext();
   }
@@ -3748,7 +3784,7 @@
       var ev = snap.val(); if (!ev) return;
       if (typeof ev.t === "number" && Math.abs(Date.now() - ev.t) > 90000) return; /* حدث قديم */
       ev.k = snap.key; queueGiftBanner(ev);
-    });
+    }, function (er) { try { console.error("[giftBanner] read refused — check Firebase rules for giftBanners", er); } catch (x) { /* */ } });
     q.once("value").then(function () { ready = true; }).catch(function () { ready = true; });
   }
   /* هدايا الحظ بتعدي على Cloud Function مش السيرفر ده، فالكلاينت بيكتب الشريط بنفسه */
@@ -3756,10 +3792,12 @@
     try {
       if (!cloud.on || !cloud.db) return;
       var fu = resolveLiveUser(S.me.id), tu = resolveLiveUser(to), ref = cloud.db.ref("giftBanners").push();
-      ref.set({
+      var bev = {
         from: S.me.id, to: to, roomId: roomId || "", fromName: fu.name || "", fromSid: fu.specialId || "", fromPhoto: fu.photo || "",
         toName: tu.name || "", toSid: tu.specialId || "", giftId: g.id, n: g.n || "", e: g.e || "🎁", img: g.image || "", p: Number(g.p) || 0, t: serverTs()
-      }).then(function () { setTimeout(function () { ref.remove().catch(function () { /* */ }); }, 60000); }).catch(function () { /* */ });
+      };
+      queueGiftBanner(Object.assign({}, bev, { t: Date.now() })); /* المرسل يشوف شريطه فوراً حتى لو الكتابة على Firebase اترفضت */
+      ref.set(bev).then(function () { setTimeout(function () { ref.remove().catch(function (er) { try { console.error("[giftBanner] write refused — check Firebase rules", er); } catch (x) { /* */ } }); }, 60000); }).catch(function () { /* */ });
     } catch (e) { /* */ }
   }
 
@@ -3854,7 +3892,7 @@
         if (okCount > 0) {
           sentTo.push(to);
           broadcastGiftFx(r, g, to);
-          if (useLucky) pushGiftBanner(g, to, r.id);
+          pushGiftBanner(g, to, r.id);
           roomRef(r.id).child("seatHearts/" + to).transaction(function (c) { return (Number(c) || 0) + price * okCount; });
           roomRef(r.id).child("giftTotal").transaction(function (c) { return (Number(c) || 0) + price * okCount; });
           roomRef(r.id).child("giftSenders/" + me).transaction(function (c) { return (Number(c) || 0) + price * okCount; });
@@ -4791,8 +4829,7 @@
   function ytStart(r, videoId, startSec) {
     if (!r || !cloud.on || !cloud.db || UI.isGuest) return;
     var wasOn = !!(r.yt && r.yt.on);
-    var ups = (r.seats || []).length !== YT_SEATS ? ytSeatsPatch(r, YT_SEATS) : {};
-    if (!wasOn) ups["ytPrevSeatCount"] = (r.seats || []).length || 9;
+    var ups = {}; /* عدد المايكات بيحدده المالك من شريط وضع الغرفة */
     ups["yt"] = { on: true, videoId: videoId, playing: true, positionSec: Math.max(0, Number(startSec) || 0), updatedAt: serverTs(), by: S.me.id };
     roomRef(r.id).update(ups).catch(function () { toast("تعذر تشغيل الفيديو — راجع قواعد Firebase"); });
     /* لو في موسيقى شغالة نوقفها عشان ما تتداخلش مع الفيديو */
@@ -4800,8 +4837,7 @@
   }
   function ytStop(r) {
     if (!r || !cloud.on || !cloud.db) return;
-    var back = Number(r.ytPrevSeatCount) || 9;
-    var ups = (r.seats || []).length !== back ? ytSeatsPatch(r, back) : {};
+    var ups = {};
     ups["yt"] = null; ups["ytPrevSeatCount"] = null;
     roomRef(r.id).update(ups).catch(function () { toast("تعذر إغلاق وضع اليوتيوب"); });
   }
@@ -4923,6 +4959,7 @@
     if (!yt.timer) yt.timer = setInterval(ytTick, 1000);
   }
   function renderYtStage(r) {
+    try { renderRoomModeBar(r); } catch (e) { /* */ }
     var stage = $("yt-stage"); if (!stage) return;
     var on = !!(r && r.yt && r.yt.on && r.yt.videoId);
     stage.classList.toggle("hidden", !on);
@@ -4932,6 +4969,72 @@
     ["yt-play", "yt-back", "yt-fwd", "yt-change", "yt-close"].forEach(function (id) { var b = $(id); if (b) b.classList.toggle("hidden", !ctl); });
     var sk = $("yt-seek"); if (sk) sk.disabled = !ctl;
     ytSync(r);
+  }
+
+
+  /* ===================================================================
+   * شريط وضع الغرفة: غرفة عادية ⇄ يوتيوب + عدد المايكات (5 / 10 / 20) للمالك
+   * + تصغير البروفايلات في الغرفة، وفي وضع اليوتيوب المايكات تصغر والشات يبان
+   * =================================================================== */
+  var RM_COUNTS = [5, 10, 20];
+  function ensureRoomModeStyle() {
+    if ($("rv-rm-style")) return;
+    var st = document.createElement("style"); st.id = "rv-rm-style";
+    st.textContent =
+      /* بروفايلات أصغر */
+      "#room-view #room-seats{--A:clamp(52px,15.5vw,66px)}" +
+      "#room-view #room-seats[data-n=\"3\"],#room-view #room-seats[data-n=\"6\"],#room-view #room-seats[data-n=\"9\"]{--A:clamp(66px,20vw,84px)}" +
+      "#room-view #room-seats[data-n=\"4\"],#room-view #room-seats[data-n=\"8\"],#room-view #room-seats[data-n=\"12\"]{--A:clamp(56px,17vw,72px)}" +
+      "#room-view #room-seats[data-n=\"5\"],#room-view #room-seats[data-n=\"10\"],#room-view #room-seats[data-n=\"20\"]{grid-template-columns:repeat(5,minmax(0,1fr))!important}" +
+      "#room-view #room-seats[data-n=\"5\"]{--A:clamp(54px,16.5vw,68px)}" +
+      "#room-view #room-seats[data-n=\"20\"]{--A:clamp(46px,14vw,58px)}" +
+      "#room-view #room-seats{padding:8px 8px 2px!important;gap:4px 2px!important}" +
+      "#room-view .room-top-thumb{width:44px!important;height:44px!important;flex:0 0 44px!important}" +
+      /* وضع اليوتيوب: مايكات صغيرة + الشات يبان */
+      "#room-view #room-seats.yt-mode{--A:clamp(40px,12vw,52px);grid-template-columns:repeat(5,minmax(0,1fr))!important;padding:4px 6px 0!important;gap:2px 2px!important}" +
+      "#room-view #room-seats.yt-mode[data-n=\"20\"]{--A:clamp(36px,10.5vw,46px);grid-template-columns:repeat(7,minmax(0,1fr))!important}" +
+      "#room-view:has(#room-seats.yt-mode) #room-chat{flex:1 1 110px!important;min-height:110px!important}" +
+      /* الشريط */
+      "#room-view > #room-mode-bar{order:2;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 10px 0;padding:4px 6px;border-radius:14px;background:rgba(120,80,230,.16);border:1px solid rgba(168,125,255,.4);direction:rtl;flex:0 0 auto}" +
+      "#room-mode-bar .rmb-seg,#room-mode-bar .rmb-cnt{display:flex;align-items:center;gap:4px}" +
+      "#room-mode-bar button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font-family:inherit;font-weight:800;font-size:11.5px;padding:5px 9px;border-radius:99px;white-space:nowrap}" +
+      "#room-mode-bar button.on{background:linear-gradient(135deg,#7c3aed,#db2777);border-color:transparent;box-shadow:0 0 10px rgba(168,85,247,.6)}" +
+      "#room-mode-bar .rmb-cnt{direction:ltr}#room-mode-bar .rmb-cnt span{font-size:13px}" +
+      "#room-mode-bar .rmb-cnt button{padding:5px 8px;min-width:30px}";
+    document.head.appendChild(st);
+  }
+  function renderRoomModeBar(r) {
+    ensureRoomModeStyle();
+    var grid = $("room-seats"); if (!grid || !grid.parentNode) return;
+    var bar = $("room-mode-bar");
+    var isOwner = !!(r && S && S.me && r.owner === S.me.id), canMode = !!r && ytCanControl(r);
+    if (!r || (!canMode && !isOwner)) { if (bar) bar.style.display = "none"; return; }
+    if (!bar) {
+      bar = document.createElement("div"); bar.id = "room-mode-bar";
+      grid.parentNode.insertBefore(bar, grid);
+      bar.addEventListener("click", function (e) {
+        var b = e.target.closest ? e.target.closest("button") : null; if (!b) return;
+        var room = getRoom(UI.roomId); if (!room) return;
+        var mode = b.getAttribute("data-rm"), cnt = b.getAttribute("data-cnt");
+        if (mode === "normal") { if (room.yt && room.yt.on) ytStop(room); else toast("الغرفة عادية بالفعل"); }
+        else if (mode === "yt") openYtSheet();
+        else if (cnt) setRoomSeatCount(room, Number(cnt));
+      });
+    }
+    bar.style.display = "flex";
+    var on = !!(r.yt && r.yt.on), n = (r.seats || []).length;
+    var h = canMode
+      ? '<div class="rmb-seg"><button type="button" data-rm="normal" class="' + (on ? "" : "on") + '">🎙️ غرفة عادية</button><button type="button" data-rm="yt" class="' + (on ? "on" : "") + '">▶️ يوتيوب</button></div>'
+      : '<div></div>';
+    if (isOwner) h += '<div class="rmb-cnt"><span>🎤</span>' + RM_COUNTS.map(function (c) { return '<button type="button" data-cnt="' + c + '" class="' + (c === n ? "on" : "") + '">' + c + '</button>'; }).join("") + '</div>';
+    if (bar.getAttribute("data-sig") !== h) { bar.innerHTML = h; bar.setAttribute("data-sig", h); }
+  }
+  function setRoomSeatCount(r, n) {
+    if (!r || !cloud.on || !cloud.db || UI.isGuest || !S.me || r.owner !== S.me.id) { toast("تغيير عدد المايكات لمالك الغرفة فقط"); return; }
+    var cur = (r.seats || []).length; if (cur === n) return;
+    var kicked = 0; for (var j = n; j < cur; j++) if (r.seats[j] && r.seats[j].uid) kicked++;
+    if (kicked && !global.confirm("تقليل المايكات هينزّل " + kicked + " من على المقاعد. متأكد؟")) return;
+    roomRef(r.id).update(ytSeatsPatch(r, n)).then(function () { toast("🎤 عدد المايكات بقى " + n); }).catch(function () { toast("تعذر تغيير عدد المايكات — راجع قواعد Firebase"); });
   }
 
   function openYtSheet() {
