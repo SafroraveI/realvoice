@@ -322,7 +322,7 @@
       if (response.status === 404) return { ok: false, error: "السيرفر على Railway نسخته قديمة وما فيهوش /" + endpoint + " — اعمل Redeploy لآخر نسخة" };
       return { ok: false, error: "رد غير صالح من خادم المحفظة (HTTP " + response.status + " على /" + endpoint + ")" };
     }
-    if (!response.ok || !data.ok) return { ok: false, error: data.error ? data.error : "تعذر تنفيذ العملية (HTTP " + response.status + ")" };
+    if (!response.ok || !data.ok) return { ok: false, code: data.code, error: (data.error ? data.error : "تعذر تنفيذ العملية") + " [Railway /" + endpoint + " HTTP " + response.status + "]" };
     return data;
   }
 
