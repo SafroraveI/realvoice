@@ -319,6 +319,7 @@
     try { data = await response.json(); } catch (e) { data = null; }
     if (!data) {
       try { console.error("[economy] non-JSON reply from /" + endpoint + " HTTP " + response.status); } catch (e) { /* */ }
+      if (response.status === 404) return { ok: false, error: "السيرفر على Railway نسخته قديمة وما فيهوش /" + endpoint + " — اعمل Redeploy لآخر نسخة" };
       return { ok: false, error: "رد غير صالح من خادم المحفظة (HTTP " + response.status + " على /" + endpoint + ")" };
     }
     if (!response.ok || !data.ok) return { ok: false, error: data.error ? data.error : "تعذر تنفيذ العملية (HTTP " + response.status + ")" };
@@ -1990,8 +1991,7 @@
       ups["users/" + S.me.id + "/friends/" + otherId] = { uid: otherId, createdAt: ts };
       ups["users/" + otherId + "/friends/" + S.me.id] = { uid: S.me.id, createdAt: ts };
       ups["users/" + S.me.id + "/friendRequestsReceived/" + otherId] = null;
-      ups["users/" + otherId + "/friendRequestsSent/" + otherId] = null;
-      ups["users/" + otherId + "/friendRequestsSent/" + S.me.id] = null;
+            ups["users/" + otherId + "/friendRequestsSent/" + S.me.id] = null;
       ups["users/" + otherId + "/friendRequestsReceived/" + S.me.id] = null;
       ups["userDms/" + S.me.id + "/" + otherId] = true;
       ups["userDms/" + otherId + "/" + S.me.id] = true;
@@ -2848,9 +2848,19 @@
   function getOwnedProfileFrames() {
     var raw = S && S.me && S.me.profileFrames && typeof S.me.profileFrames === "object" ? S.me.profileFrames : {};
     var t = Date.now();
-    return Object.keys(raw).map(function (id) { return raw[id] || {}; }).filter(function (f) {
+    var activeId = S && S.me && S.me.activeProfileFrame ? S.me.activeProfileFrame.id : null;
+    var list = Object.keys(raw).map(function (id) { return raw[id] || {}; }).filter(function (f) {
       return !!(f.id && f.imageUrl && (!Number(f.expiresAt) || Number(f.expiresAt) > t));
-    }).sort(function (a, b) { return Number(b.grantedAt || 0) - Number(a.grantedAt || 0); });
+    });
+    /* دمج الإطارات المتكررة (نفس الصورة): نحتفظ بالمرتدى حالياً، وإلا الأطول مدة (0 = دائم) */
+    var byImg = {};
+    list.forEach(function (f) {
+      var k = String(f.imageUrl), cur = byImg[k];
+      var exp = Number(f.expiresAt) || Infinity, curExp = cur ? (Number(cur.expiresAt) || Infinity) : -1;
+      if (!cur || f.id === activeId || (cur.id !== activeId && exp > curExp)) byImg[k] = f;
+    });
+    return Object.keys(byImg).map(function (k) { return byImg[k]; })
+      .sort(function (a, b) { return Number(b.grantedAt || 0) - Number(a.grantedAt || 0); });
   }
   function renderProfileFramesBag() {
     var box = $("pf-frames-list"); if (!box || !S || !S.me) return;
