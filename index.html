@@ -1877,6 +1877,106 @@ html,body{overscroll-behavior-y:auto}
     #room-view .seats-grid.yt-mode .seat-name { font-size: 10px; max-width: 62px; }
     #room-view .seats-grid.yt-mode .seat-heart { font-size: 9px; padding: 0 6px; }
     #room-view .seats-grid.yt-mode .seat-heart i { font-size: 10px; }
+    
+    /* ===== v43: تخطيط الغرفة الثابت (شبكة مقاعد 5×2 + شريط أزرار سفلي) ===== */
+    #room-view { display: none; }
+    #room-view.open { display: flex; }
+    #room-view > * { order: 5; }
+    #room-view > .room-top { order: 0; }
+    #room-view > .rv-chips { order: 1; }
+    #room-view > #yt-stage { order: 2; }
+    #room-view > #room-seats { order: 3; }
+    #room-view > .rv-tabs { order: 4; }
+    #room-view > #room-chat { order: 6; }
+    #room-view > .room-dock { order: 7; }
+    #room-view > .room-bar { order: 8; }
+    #room-view > .room-fab { order: 9; }
+    #room-view .rv-chips { flex-direction: row-reverse; justify-content: space-between; min-height: 44px; }
+    #room-view .rv-chips button { flex: 0 0 auto; background: transparent; border: 0; color: #fff; font-weight: 800; }
+    #room-view .voice-bar { min-height: 22px; max-height: 22px; overflow: hidden; }
+
+    /* المقاعد: ثابتة، نفس المقاس ونفس المكان دايمًا */
+    #room-view #room-seats {
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      grid-auto-rows: calc(clamp(48px, 15vw, 64px) + 40px);
+      gap: 4px 2px !important;
+      padding: 6px 6px 4px !important;
+      max-height: none !important; overflow: visible !important;
+      justify-items: center; align-items: start; flex: 0 0 auto;
+    }
+    #room-view #room-seats[data-n="3"], #room-view #room-seats[data-n="6"], #room-view #room-seats[data-n="9"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    #room-view #room-seats[data-n="4"], #room-view #room-seats[data-n="8"], #room-view #room-seats[data-n="12"] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    #room-view #room-seats .seat { width: 100%; height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; overflow: visible; }
+    #room-view #room-seats .seat-orb {
+      flex: none; width: clamp(48px, 15vw, 64px) !important; height: clamp(48px, 15vw, 64px) !important; min-width: 0;
+      border-radius: 50% !important; font-size: 24px; border: 2px solid rgba(190, 200, 60, .75);
+      background: radial-gradient(circle at 50% 35%, rgba(40, 30, 14, .92), rgba(8, 6, 4, .92) 78%);
+      box-shadow: none; opacity: 1;
+    }
+    #room-view #room-seats .seat.occ .seat-orb { border-color: #f3d98b; box-shadow: 0 0 10px rgba(243, 217, 139, .35); }
+    #room-view #room-seats .seat.speak .seat-orb { border-color: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, .5), 0 0 16px rgba(34, 197, 94, .6); }
+    #room-view #room-seats .seat-name { flex: none; height: 15px; line-height: 15px; font-size: 11px; max-width: 100%; color: #f1e6c4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #room-view #room-seats .seat-heart { flex: none; height: 16px; line-height: 16px; padding: 0 6px; background: transparent; font-size: 10.5px; color: #f1e6c4; }
+    #room-view #room-seats .seat:not(.occ) .seat-heart { visibility: hidden; }
+    #room-view #room-seats.yt-mode { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+
+    /* الأزرار السفلية */
+    #room-view .room-bar { direction: ltr; display: flex; justify-content: flex-end; align-items: center; gap: 7px; padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px)); background: transparent; }
+    #room-view .room-bar .dock-ic { flex: 1 1 0; min-width: 0; max-width: 56px; width: auto; height: 48px; border-radius: 14px; font-size: 22px; background: rgba(22, 16, 8, .82); border: 1px solid rgba(212, 162, 76, .55); box-shadow: none; }
+    #room-view .room-bar .dock-ic.hidden { display: none; }
+    #room-view .room-fab { position: absolute; left: 10px; bottom: calc(66px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; z-index: 25; }
+    #room-view .room-fab .dock-ic { width: 52px; height: 52px; border-radius: 50%; font-size: 26px; background: radial-gradient(circle at 35% 30%, #4b3513, #1a1006); border: 2px solid rgba(212, 162, 76, .85); box-shadow: 0 0 14px rgba(212, 162, 76, .35); }
+    #room-view .rv-tabs { gap: 26px; }
+    
+    /* ===== v44: كارت غرفتي / إنشاء غرفة في الرئيسية ===== */
+    .home-my-room { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 12px; border-radius: 18px; background: linear-gradient(120deg, rgba(139, 92, 246, .28), rgba(236, 72, 153, .22)); border: 1px solid rgba(255, 255, 255, .2); }
+    .home-my-room.hidden { display: none; }
+    .hmr-ico { flex: none; width: 52px; height: 52px; border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 26px; background: rgba(255, 255, 255, .12); }
+    .hmr-ico img { width: 100%; height: 100%; object-fit: cover; }
+    .hmr-txt { flex: 1; min-width: 0; }
+    .hmr-title { font-size: 15px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hmr-sub { font-size: 11.5px; opacity: .75; margin-top: 2px; }
+    .cr-photo-row { display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; }
+    .cr-photo-prev { width: 64px; height: 64px; border-radius: 16px; overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(255, 255, 255, .1); border: 1px dashed rgba(255, 255, 255, .35); flex: none; }
+    .cr-photo-prev img { width: 100%; height: 100%; object-fit: cover; }
+    
+    /* ===== v45: بروفايل المستخدم داخل الغرفة (تصميم احترافي) ===== */
+    #sheet.prof-sheet { padding: 0 0 var(--safe-bot, 0px) !important; background: linear-gradient(180deg, #2a1050 0%, #150a2e 46%, #0d0620 100%) !important; border: 0 !important; border-radius: 28px 28px 0 0 !important; overflow-y: auto; color: #fff; box-shadow: 0 -10px 40px rgba(124, 58, 237, .35); }
+    #sheet.prof-sheet .sheet-handle { background: rgba(255, 255, 255, .35); margin: 10px auto 0; }
+    .rpf-hero { position: relative; text-align: center; padding: 22px 16px 14px; background: radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, .55), transparent 66%); }
+    .rpf-report { position: absolute; top: 12px; right: 14px; border: 0; border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 800; font-family: inherit; color: #fecaca; background: rgba(239, 68, 68, .18); }
+    .rpf-av { display: flex; justify-content: center; margin: 22px auto 14px; }
+    .rpf-av .avatar.lg { width: 112px; height: 112px; min-width: 112px; border-radius: 50%; overflow: visible; border: 3px solid rgba(255, 255, 255, .9); box-shadow: 0 0 0 5px rgba(168, 85, 247, .35), 0 0 30px rgba(168, 85, 247, .8); }
+    .rpf-av .avatar.lg > .avatar-photo { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+    .rpf-av .avatar.lg > .profile-frame-overlay { position: absolute; left: 50%; top: 50%; width: 150%; height: 150%; transform: translate(-50%, -50%); object-fit: fill; pointer-events: none; }
+    .rpf-name { font-size: 22px; font-weight: 900; margin-top: 12px; text-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+    .rpf-name small { font-size: 12px; opacity: .6; font-weight: 600; }
+    .rpf-roles { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .rpf-role { padding: 3px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 800; background: rgba(255, 255, 255, .12); }
+    .rpf-role.o { background: linear-gradient(135deg, #d97706, #f59e0b); color: #fff; }
+    .rpf-role.m { background: linear-gradient(135deg, #0891b2, #22d3ee); color: #04222b; }
+    .rpf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 4px 16px 12px; }
+    .rpf-stat { text-align: center; padding: 10px 4px; border-radius: 16px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .1); }
+    .rpf-stat b { display: block; font-size: 20px; font-weight: 900; }
+    .rpf-stat span { font-size: 11.5px; opacity: .75; }
+    .rpf-stat.s1 b { color: #fde68a; } .rpf-stat.s2 b { color: #67e8f9; } .rpf-stat.s3 b { color: #fdba74; }
+    .rpf-bio { margin: 0 16px 12px; padding: 10px 14px; border-radius: 14px; background: rgba(255, 255, 255, .06); font-size: 13px; line-height: 1.6; text-align: center; opacity: .9; }
+    .rpf-sec { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 0 16px 14px; }
+    .rpf-chip { border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .08); color: #fff; border-radius: 999px; padding: 8px 14px; font-size: 12.5px; font-weight: 700; font-family: inherit; }
+    .rpf-chip.danger { color: #fca5a5; border-color: rgba(239, 68, 68, .45); background: rgba(239, 68, 68, .12); }
+    .rpf-actions { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px calc(16px + var(--safe-bot, 0px)); border-top: 1px solid rgba(255, 255, 255, .08); background: rgba(0, 0, 0, .25); }
+    .rpf-follow { flex: 1; min-width: 0; height: 52px; border: 0; border-radius: 999px; font-size: 16px; font-weight: 900; font-family: inherit; color: #fff; background: linear-gradient(135deg, #a855f7, #7c3aed); box-shadow: 0 6px 18px rgba(124, 58, 237, .5); }
+    .rpf-follow.on { background: rgba(255, 255, 255, .14); box-shadow: none; }
+    .rpf-circ { flex: none; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 58px; border: 0; background: none; color: #fff; font-family: inherit; }
+    .rpf-circ i { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 22px; font-weight: 900; background: rgba(255, 255, 255, .14); box-shadow: 0 4px 12px rgba(0, 0, 0, .35); }
+    .rpf-circ span { font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .rpf-circ.c-gift i { background: linear-gradient(135deg, #fb923c, #ea580c); }
+    .rpf-circ.c-chat i { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+    .rpf-circ.c-at i { background: linear-gradient(135deg, #38bdf8, #2563eb); }
+    .rpf-circ.c-ok i { background: linear-gradient(135deg, #22c55e, #15803d); }
+    .rpf-circ.c-no i { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+    .rpf-circ:active, .rpf-follow:active, .rpf-chip:active { transform: scale(.95); }
     </style>
 <link rel="stylesheet" href="ice-theme.css" />
 </head>
@@ -1889,11 +1989,6 @@ html,body{overscroll-behavior-y:auto}
 
   <div id="maintenance-banner" class="hidden"></div>
 
-  <div id="install-app-bar" class="sys-banner hidden">
-    <span>📲 ثبّت <b class="app-brand-label">REAL VOICE</b> على جوالك للوصول السريع</span>
-    <button class="btn sm" id="install-app-btn" type="button">تثبيت</button>
-  </div>
-
   <div id="update-app-bar" class="sys-banner hidden">
     <span>✨ يتوفر تحديث جديد للتطبيق</span>
     <button class="btn sm ok" id="update-app-btn" type="button">تحديث الآن</button>
@@ -1905,7 +2000,7 @@ html,body{overscroll-behavior-y:auto}
       <div class="brand-wrap">
         <div class="avatar sm" id="avatar-top" style="cursor:pointer">RV</div>
         <div class="brand-title app-brand-label">REAL VOICE</div>
-        <span class="mode-pill" id="session-mode-pill">Google</span>
+        <span class="mode-pill" id="session-mode-pill">عضو</span>
       </div>
       <div class="top-actions">
         <button class="icon-btn" id="theme-toggle-btn" type="button" title="تغيير المظهر">☀️</button>
@@ -1921,6 +2016,15 @@ html,body{overscroll-behavior-y:auto}
         <input id="search-input" type="search" placeholder="ابحث عن غرفة، اسم مستخدم، أو ID (7 أرقام)..." />
         <button class="search-clear hidden" id="search-clear-btn" type="button">✕</button>
         <button class="btn sm" id="search-go-btn" type="button">بحث</button>
+      </div>
+
+      <div id="home-my-room" class="home-my-room hidden">
+        <div class="hmr-ico" id="hmr-ico">🎙️</div>
+        <div class="hmr-txt">
+          <div class="hmr-title" id="hmr-title">أنشئ غرفتك الخاصة</div>
+          <div class="hmr-sub" id="hmr-sub">اكتب اسم الغرفة وحط صورتها وابدأ</div>
+        </div>
+        <button class="btn sm" id="home-create-btn" type="button">+ إنشاء غرفة</button>
       </div>
 
       <div id="id-search-result-box" class="hidden"></div>
@@ -2245,9 +2349,9 @@ html,body{overscroll-behavior-y:auto}
     <div id="room-seats" class="seats-grid"></div>
 
     <div id="room-tabs" class="rv-tabs">
-      <button type="button" class="active" data-rtab="all">الكل</button>
-      <button type="button" data-rtab="chat">الدردشة</button>
-      <button type="button" data-rtab="gifts">المكافآت</button>
+      <button type="button" class="active" data-rtab="all">الجميع</button>
+      <button type="button" data-rtab="chat">دردشة</button>
+      <button type="button" data-rtab="gifts">هدية</button>
     </div>
     <div id="room-chat" class="room-chat"></div>
 
@@ -2255,14 +2359,16 @@ html,body{overscroll-behavior-y:auto}
       <input id="room-input" type="text" maxlength="240" placeholder="اكتب رسالة في الغرفة..." />
       <button class="btn sm" id="room-send" type="button">إرسال</button>
     </div>
-    <div class="room-bar">
-      <button class="dock-ic rv-gift" id="room-gift-dock" type="button" title="هدية">🎁</button>
+    <div class="room-fab">
       <button class="dock-ic rv-game" id="room-games-dock" type="button" title="ألعاب">🎮</button>
-      <span style="flex:1"></span>
+      <button class="dock-ic rv-gift" id="room-gift-dock" type="button" title="هدية">🎁</button>
+    </div>
+    <div class="room-bar">
       <button class="dock-ic" id="room-grid-btn" type="button" title="القائمة">⊞</button>
       <button class="dock-ic" id="room-mail-btn" type="button" title="دعوة">✉️</button>
       <button class="dock-ic" id="mic-btn" type="button" title="الميكروفون">🎙️</button>
       <button class="dock-ic hidden" id="raise-hand-btn" type="button" title="طلب المايك">✋<span class="badge-dot hidden" id="raise-badge">0</span></button>
+      <button class="dock-ic" id="room-speaker-dock" type="button" title="السماعة">🔊</button>
       <button class="dock-ic" id="room-emoji" type="button" title="إيموجي">😀</button>
       <button class="dock-ic" id="room-chat-btn" type="button" title="كتابة">💬</button>
     </div>
@@ -2347,6 +2453,6 @@ html,body{overscroll-behavior-y:auto}
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.22.0.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.22.0/AgoraRTC_N.js';document.head.appendChild(s);"></script>
   <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>
-<script src="./script.js?v=42"></script>
+<script src="./script.js?v=45"></script>
 </body>
 </html>
