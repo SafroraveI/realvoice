@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 <title>REAL VOICE — لوحة الإدارة</title>
 <style>
-:root{--bg:#0a0d16;--panel:#111626;--panel2:#171e33;--ink:#f1f5f9;--mut:#8b97b1;--line:rgba(148,163,184,.16);--brand:#7c3aed;--brand2:#db2777;--gold:#f59e0b;--ok:#22c55e;--bad:#ef4444;--r:14px}
+:root{--bg:#1A1A1F;--panel:#232238;--panel2:#2D2B55;--ink:#FBF4E6;--mut:#B4A8C8;--line:rgba(166,120,185,.22);--brand:#6A5ACD;--brand2:#A678B9;--gold:#F4A62A;--ok:#22c55e;--bad:#ef4444;--r:14px}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px}
 .hidden{display:none!important}
-.top{position:sticky;top:0;z-index:20;background:rgba(10,13,22,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top{position:sticky;top:0;z-index:20;background:rgba(26,26,31,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:900}
 .logo i{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-style:normal}
 .nav{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
@@ -39,6 +39,33 @@ code{color:#c4b5fd}.mut{color:var(--mut);font-size:12px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1f2937;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:99;display:none;max-width:90vw}
 .login{max-width:380px;margin:12vh auto;text-align:center}
 .thumb{width:90px;height:50px;border-radius:8px;object-fit:cover;background:var(--panel2)}
+
+/* ===== لوحة الألوان ===== */
+.th-presets{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.th-preset{flex:0 0 auto;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:14px;padding:9px 12px;font:inherit;font-weight:800;cursor:pointer;display:flex;flex-direction:column;gap:7px;align-items:center;min-width:112px}
+.th-preset:active{transform:scale(.96)}
+.th-dots{display:flex}.th-dots i{width:18px;height:18px;border-radius:50%;margin-inline-start:-5px;border:2px solid var(--panel2)}
+.th-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.th-item{display:flex;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:10px}
+.th-sw{position:relative;width:48px;height:48px;flex:0 0 48px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,.25);box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.th-sw input{position:absolute;inset:-12px;width:80px;height:80px;border:0;padding:0;cursor:pointer;opacity:0}
+.th-sw span{position:absolute;inset:0}
+.th-txt{min-width:0;flex:1}
+.th-txt b{display:block;font-size:13px}
+.th-txt small{display:block;font-size:11px;color:var(--mut);margin-bottom:4px}
+.th-txt input{width:100%;padding:5px 7px;font-size:12px;direction:ltr;text-align:left;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px}
+.th-prev{margin-top:14px;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--p-bg);color:var(--p-ink);max-width:340px;margin-inline:auto}
+.th-prev .pv-top{background:linear-gradient(135deg,var(--p-card),var(--p-brand));padding:12px 14px;font-weight:900;display:flex;justify-content:space-between;align-items:center}
+.th-prev .pv-body{padding:14px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(170deg,var(--p-card),var(--p-bg2) 55%,var(--p-bg))}
+.th-prev .pv-room{display:flex;gap:10px;align-items:center;background:var(--p-card2);border:1px solid var(--p-line);border-radius:16px;padding:10px}
+.th-prev .pv-av{width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,var(--p-accent),var(--p-cream));display:grid;place-items:center;font-size:22px}
+.th-prev .pv-btns{display:flex;gap:8px}
+.th-prev .pv-b{flex:1;text-align:center;padding:10px;border-radius:12px;font-weight:900;font-size:13px;color:#fff;background:linear-gradient(135deg,var(--p-brand),var(--p-brand2))}
+.th-prev .pv-b.g{background:linear-gradient(135deg,var(--p-accent),var(--p-cream));color:#2b1a00}
+.th-prev .pv-mut{color:var(--p-muted);font-size:11.5px}
+.th-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.th-actions .btn{flex:1 1 140px}
+@media(min-width:700px){.th-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -192,6 +219,24 @@ code{color:#c4b5fd}.mut{color:var(--mut);font-size:12px}
       <div class="scroll"><table><tbody id="b-body"></tbody></table></div>
     </div></section>
 
+    <section data-sec="theme" class="hidden"><div class="card">
+      <h2>🎨 ألوان التطبيق</h2>
+      <p class="mut" style="margin:0 0 12px">اختار لوحة جاهزة أو غيّر أي لون من الدوائر. المعاينة بتتحدّث فوراً، وبعد «حفظ وتطبيق» الألوان بتتغيّر عند كل المستخدمين بدون تحديث للتطبيق.</p>
+      <div class="th-presets" id="th-presets"></div>
+      <div class="th-grid" id="th-grid"></div>
+      <div class="th-prev" id="th-prev">
+        <div class="pv-top"><span>REAL VOICE</span><span>🔔</span></div>
+        <div class="pv-body">
+          <div class="pv-room"><div class="pv-av">🎙️</div><div><b>غرفة المعاينة</b><div class="pv-mut">ID 1000001 • 🎧 12</div></div></div>
+          <div class="pv-btns"><div class="pv-b">دخول</div><div class="pv-b g">🎁 هدية</div></div>
+        </div>
+      </div>
+      <div class="th-actions">
+        <button class="btn ok" id="th-save" type="button">✅ حفظ وتطبيق</button>
+        <button class="btn ghost" id="th-reset" type="button">↩️ رجوع للألوان الافتراضية</button>
+      </div>
+    </div></section>
+
     <section data-sec="settings" class="hidden"><div class="card">
       <h2>⚙️ إعدادات التطبيق</h2>
       <label><input id="s-maint" type="checkbox" style="width:auto"> وضع الصيانة (يظهر شريط تنبيه للجميع)</label>
@@ -224,12 +269,12 @@ const auth=firebase.auth(), db=firebase.database();
 const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=n=>Number(n||0).toLocaleString("en-US");
-let P={},W={},R={},G={},B=[],RP={},SET={},editId=null,FR={},SN={};
+let TH={},P={},W={},R={},G={},B=[],RP={},SET={},editId=null,FR={},SN={};
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
 const audit=e=>db.ref("adminAuditLogs").push(Object.assign({adminUid:auth.currentUser.uid,createdAt:Date.now()},e));
 async function run(fn){try{await fn()}catch(e){toast("تعذر التنفيذ — تحقق من قواعد Firebase")}}
 
-const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["store","🛍️ متجر الإطارات"],["topup","💳 الشحن"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"]];
+const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["store","🛍️ متجر الإطارات"],["topup","💳 الشحن"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["theme","🎨 الألوان"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"]];
 $("nav").innerHTML=SECS.map(s=>`<button data-go="${s[0]}">${s[1]}</button>`).join("");
 function go(k){document.querySelectorAll("[data-sec]").forEach(e=>e.classList.toggle("hidden",e.dataset.sec!==k));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===k));if(k==="cup")loadCup()}
 $("nav").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)};go("dash");
@@ -278,6 +323,7 @@ function start(){
   on("gifts",v=>{G=v||{};gifts();stats()});
   on("giftSounds",v=>{SN=v||{};sounds()});
   on("profileFrames/catalog",v=>{FR=v||{};frameUsers();frameRows();storeRows()});
+  on("appConfig/theme",v=>{TH=v||{};themeFill()});
   on("banners",v=>{B=Array.isArray(v)?v.filter(Boolean):Object.values(v||{});banners()});
   on("app_settings",v=>{SET=v||{};fillSettings();fillTopupSettings()});
   on("topups",v=>{TP=v||{};topupRows()});
@@ -338,7 +384,7 @@ function rooms(){
 }
 $("r-body").onclick=e=>{
   const c=e.target.closest("[data-cup0]"),d=e.target.closest("[data-delroom]");
-  if(c&&confirm("تصفير كاس هذه الغرفة؟"))run(async()=>{await db.ref().update({["giftEvents/"+c.dataset.cup0]:null,["rooms/"+c.dataset.cup0+"/giftTotal"]:null,["rooms/"+c.dataset.cup0+"/seatHearts"]:null});await audit({action:"resetRoomCup",target:c.dataset.cup0});toast("تم")});
+  if(c&&confirm("تصفير كاس هذه الغرفة؟"))run(async()=>{await db.ref().update({["giftEvents/"+c.dataset.cup0]:null,["rooms/"+c.dataset.cup0+"/giftTotal"]:null,["rooms/"+c.dataset.cup0+"/seatHearts"]:null,["rooms/"+c.dataset.cup0+"/giftSenders"]:null});await audit({action:"resetRoomCup",target:c.dataset.cup0});toast("تم")});
   if(d&&confirm("حذف الغرفة نهائياً مع رسائلها وكاسها؟"))run(async()=>{const id=d.dataset.delroom,o=(R[id]||{}).owner;
     const up={["rooms/"+id]:null,["roomMessages/"+id]:null,["giftEvents/"+id]:null};if(o)up["userRoomIndex/"+o]=null;
     await db.ref().update(up);await audit({action:"deleteRoom",target:id});toast("تم حذف الغرفة")});
@@ -460,7 +506,7 @@ async function loadCup(){
   }catch(e){tb.innerHTML=`<tr><td colspan="4" class="mut">تعذر التحميل</td></tr>`}
 }
 $("cup-refresh").onclick=loadCup;
-$("cup-reset").onclick=()=>{if(confirm("تصفير كل الكاسات في كل الغرف؟"))run(async()=>{const up={giftEvents:null};Object.keys(R||{}).forEach(id=>{up["rooms/"+id+"/giftTotal"]=null;up["rooms/"+id+"/seatHearts"]=null});await db.ref().update(up);await audit({action:"resetAllCups"});toast("تم التصفير");loadCup()})};
+$("cup-reset").onclick=()=>{if(confirm("تصفير كل الكاسات في كل الغرف؟"))run(async()=>{const up={giftEvents:null};Object.keys(R||{}).forEach(id=>{up["rooms/"+id+"/giftTotal"]=null;up["rooms/"+id+"/seatHearts"]=null;up["rooms/"+id+"/giftSenders"]=null});await db.ref().update(up);await audit({action:"resetAllCups"});toast("تم التصفير");loadCup()})};
 
 const ODDS=[["0×",0],["0.5×",.5],["1×",1],["2×",2],["5×",5],["10×",10]];
 function lk(){const p=Math.max(1,Math.floor(Number($("lk-price").value||100)));$("lk-body").innerHTML=ODDS.map(o=>`<tr><td><b>${o[0]}</b></td><td>${num(Math.floor(p*o[1]))}</td></tr>`).join("")}
@@ -562,6 +608,63 @@ $("st-body").onclick=e=>{
     if(d){const id=d.dataset.stDel;if(!confirm("حذف الإطار من المتجر؟ (اللي اشتراه يفضل معاه)"))return;await db.ref("profileFrames/catalog/"+id).remove();await audit({action:"deleteStoreFrame",note:id});toast("تم الحذف")}
   });
 };
+
+/* ===== لوحة الألوان ===== */
+const TH_ROLES=[
+ ["bg","الخلفية الأساسية","خلفية التطبيق والغرف"],
+ ["card","الأسطح والبطاقات","الشريط العلوي والبطاقات"],
+ ["brand","اللون الأساسي","الأزرار والتبويبات"],
+ ["brand2","اللون الثانوي","التدرّج والتمييز"],
+ ["cream","الكريمي","النصوص الفاتحة واللمعة"],
+ ["accent","لون التمييز","الهدايا والذهبي"]
+];
+const TH_PRESETS=[
+ {n:"REAL VOICE (الافتراضي)",c:{bg:"#1A1A1F",card:"#2D2B55",brand:"#6A5ACD",brand2:"#A678B9",cream:"#F0D9B5",accent:"#F4A62A"}},
+ {n:"أزرق ليلي",c:{bg:"#0B1220",card:"#16294A",brand:"#3B82F6",brand2:"#38BDF8",cream:"#E0F2FE",accent:"#FACC15"}},
+ {n:"زمردي",c:{bg:"#06130D",card:"#112A1E",brand:"#1FB26A",brand2:"#5EE3A1",cream:"#F3FFF8",accent:"#F5C24A"}},
+ {n:"وردي ملكي",c:{bg:"#1B0F1E",card:"#42214D",brand:"#C026D3",brand2:"#F472B6",cream:"#FCE7F3",accent:"#FBBF24"}}
+];
+let thCur=Object.assign({},TH_PRESETS[0].c);
+const hexOk=v=>/^#[0-9a-fA-F]{6}$/.test(v);
+const h2r=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const r2h=a=>"#"+a.map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,"0")).join("");
+const mix=(a,b,t)=>{const x=h2r(a),y=h2r(b);return r2h(x.map((v,i)=>v*(1-t)+y[i]*t))};
+function thFull(c){return{bg:c.bg,bg2:mix(c.bg,c.card,.45),card:c.card,card2:mix(c.card,c.brand,.25),ink:mix(c.cream,"#ffffff",.6),muted:mix(c.cream,c.card,.38),brand:c.brand,brand2:c.brand2,cyan:c.brand2,gold:c.accent,accent:c.accent,cream:c.cream}}
+function thPaint(){
+  const f=thFull(thCur),pv=$("th-prev");
+  [["bg","bg"],["bg2","bg2"],["card","card"],["card2","card2"],["ink","ink"],["muted","muted"],["brand","brand"],["brand2","brand2"],["accent","accent"],["cream","cream"]].forEach(k=>pv.style.setProperty("--p-"+k[0],f[k[1]]));
+  pv.style.setProperty("--p-line",mix(f.brand2,f.card,.65));
+  TH_ROLES.forEach(r=>{const sw=document.querySelector('[data-sw="'+r[0]+'"]');if(sw)sw.style.background=thCur[r[0]];const t=document.querySelector('[data-hex="'+r[0]+'"]');if(t&&document.activeElement!==t)t.value=thCur[r[0]].toUpperCase()});
+}
+function thBuild(){
+  $("th-presets").innerHTML=TH_PRESETS.map((p,i)=>`<button class="th-preset" type="button" data-p="${i}"><span class="th-dots">${Object.values(p.c).map(c=>`<i style="background:${c}"></i>`).join("")}</span><span style="font-size:12px">${p.n}</span></button>`).join("");
+  $("th-grid").innerHTML=TH_ROLES.map(r=>`<div class="th-item"><div class="th-sw"><span data-sw="${r[0]}"></span><input type="color" data-col="${r[0]}" value="${thCur[r[0]].toLowerCase()}"></div><div class="th-txt"><b>${r[1]}</b><small>${r[2]}</small><input data-hex="${r[0]}" maxlength="7" value="${thCur[r[0]].toUpperCase()}"></div></div>`).join("");
+  thPaint();
+}
+function themeFill(){
+  const c=(TH&&TH.colors)||null;
+  if(c&&c.bg&&c.card&&c.brand&&c.brand2&&c.cream&&c.accent){thCur={bg:c.bg,card:c.card,brand:c.brand,brand2:c.brand2,cream:c.cream,accent:c.accent}}
+  else thCur=Object.assign({},TH_PRESETS[0].c);
+  if($("th-grid"))thBuild();
+}
+$("th-presets").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;thCur=Object.assign({},TH_PRESETS[+b.dataset.p].c);thBuild()};
+$("th-grid").addEventListener("input",e=>{
+  const col=e.target.dataset.col,hx=e.target.dataset.hex;
+  if(col){thCur[col]=e.target.value;thPaint()}
+  else if(hx){let v=e.target.value.trim();if(v[0]!=="#")v="#"+v;if(hexOk(v)){thCur[hx]=v;thPaint();const ci=document.querySelector('[data-col="'+hx+'"]');if(ci)ci.value=v.toLowerCase()}}
+});
+$("th-save").onclick=()=>run(async()=>{
+  const f=thFull(thCur);
+  await db.ref("appConfig/theme/colors").set(f);
+  await audit({action:"updateTheme",note:JSON.stringify(thCur)});
+  toast("تم حفظ الألوان وتطبيقها ✅");
+});
+$("th-reset").onclick=()=>{if(!confirm("الرجوع للألوان الافتراضية (لوحة REAL VOICE)؟"))return;run(async()=>{
+  await db.ref("appConfig/theme/colors").remove();
+  await audit({action:"resetTheme"});
+  thCur=Object.assign({},TH_PRESETS[0].c);thBuild();toast("تم الرجوع للألوان الافتراضية");
+})};
+thBuild();
 </script>
 </body>
 </html>
