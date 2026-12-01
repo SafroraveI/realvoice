@@ -929,7 +929,7 @@
     applyThemeMode();
   }
 
-  function applyThemeMode() { document.body.classList.toggle("light-theme", !!(S && S.settings && S.settings.lightTheme)); }
+  function applyThemeMode() { document.body.classList.remove("light-theme"); if (S && S.settings) S.settings.lightTheme = false; }
 
   function getUserStorageKey(userId, isGuestVal) {
     if (isGuestVal) return CONFIG.guestStorageKey + "_" + String(userId || "anon");
@@ -3041,7 +3041,6 @@
     on("pf-convert-btn", openConvertSheet);
     on("refresh-rooms", function () { renderHome(); toast("\u062a\u0645 \u0627\u0644\u062a\u062d\u062f\u064a\u062b"); });
     on("avatar-top", function () { showPage("profile"); });
-    on("theme-toggle-btn", function () { S.settings.lightTheme = !S.settings.lightTheme; applyThemeMode(); saveLocal(); });
     on("scrim", closeSheet);
     on("google-login-btn", signInWithGoogleApp);
     on("guest-login-btn", startWithoutGoogle);
