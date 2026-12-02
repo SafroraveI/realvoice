@@ -155,6 +155,36 @@ code{color:#c4b5fd}.mut{color:var(--mut);font-size:12px}
       <div class="card"><h3>الإطارات المرسلة</h3><div class="scroll"><table><thead><tr><th>المستخدم</th><th>الإطار</th><th>الصلاحية</th><th></th></tr></thead><tbody id="fr-body"></tbody></table></div></div>
     </section>
 
+    <section data-sec="entrances" class="hidden">
+      <div class="card"><h2>🚗 دخوليات الغرفة</h2>
+        <p class="mut">الدخولية بتظهر شاشة كاملة مع صوت لما أي مستخدم يدخل الغرفة، ولكل اللي في الغرفة. لو ما ضفتش حاجة بتشتغل العربية الأساسية تلقائياً. ضع رابط GIF/PNG/WEBP (وصوت mp3 اختياري) أو ارفعهم من هنا على Cloudinary.</p>
+        <div class="row"><label class="grow">Cloudinary Cloud name<input id="en-cloud" value="lplvzed5" autocomplete="off" style="direction:ltr" /></label>
+          <label class="grow">Upload preset (Unsigned)<input id="en-preset" placeholder="مثال: realvoice_unsigned" autocomplete="off" style="direction:ltr" /></label></div>
+        <label>اسم الدخولية<input id="en-name" placeholder="مثال: عربية ذهبية" /></label>
+        <label>رابط الصورة / GIF (https)<input id="en-img" type="url" placeholder="https://res.cloudinary.com/.../entry.gif" style="direction:ltr" /></label>
+        <div class="row"><input id="en-img-file" type="file" accept="image/gif,image/png,image/webp,image/jpeg" class="grow" /><button class="btn ghost sm" id="en-img-up" type="button">⬆️ رفع الصورة</button></div>
+        <label>رابط الصوت mp3 (اختياري)<input id="en-snd" type="url" placeholder="https://res.cloudinary.com/.../engine.mp3" style="direction:ltr" /></label>
+        <div class="row"><select id="en-snd-pick" class="grow"><option value="">— أو اختر من مكتبة الأصوات —</option></select>
+          <input id="en-snd-file" type="file" accept="audio/*" class="grow" /><button class="btn ghost sm" id="en-snd-up" type="button">⬆️ رفع الصوت</button></div>
+        <div class="row"><label style="width:170px">مدة العرض (ثانية)<input id="en-sec" type="number" min="3" max="10" value="5" /></label></div>
+        <div class="row"><button class="btn ghost" id="en-prev" type="button">▶ معاينة</button><button class="btn ok" id="en-add" type="button">➕ حفظ في المكتبة</button></div>
+        <div id="en-status" class="mut" style="margin-top:8px"></div>
+      </div>
+      <div class="card"><h3>⚙️ الدخولية الافتراضية لكل المستخدمين</h3>
+        <div class="row"><label class="grow">اللي بتظهر لأي مستخدم ما عندوش دخولية خاصة<select id="en-default"></select></label>
+          <button class="btn ok" id="en-default-save" type="button">💾 حفظ</button></div>
+      </div>
+      <div class="card"><h3>👑 إهداء دخولية خاصة لمستخدم</h3>
+        <label>الدخولية<select id="en-grant-ent"></select></label>
+        <div class="row"><label class="grow">المستخدم من القائمة<select id="en-user"><option value="">اختر المستخدم</option></select></label>
+          <label class="grow">أو اكتب ID المستخدم<input id="en-user-id" type="text" inputmode="numeric" placeholder="مثال: 1000001" autocomplete="off" /></label>
+          <label style="width:150px">المدة<select id="en-dur"><option value="0">بدون انتهاء</option><option value="86400000">يوم واحد</option><option value="604800000">7 أيام</option><option value="2592000000">30 يوم</option></select></label></div>
+        <button class="btn ok" id="en-grant" type="button">🎁 إهداء الدخولية</button>
+      </div>
+      <div class="card"><h3>📚 مكتبة الدخوليات</h3><div class="scroll"><table><thead><tr><th>الدخولية</th><th>المدة</th><th>الصوت</th><th>الحالة</th><th></th></tr></thead><tbody id="en-body"></tbody></table></div></div>
+      <div class="card"><h3>الدخوليات الممنوحة للمستخدمين</h3><div class="scroll"><table><thead><tr><th>المستخدم</th><th>الدخولية</th><th>الصلاحية</th><th></th></tr></thead><tbody id="en-grants"></tbody></table></div></div>
+    </section>
+
     <section data-sec="topup" class="hidden">
       <div class="card"><h2>💳 طلبات شحن العملات</h2>
         <p class="mut">المستخدم بيحوّل ويرفع سكرين. اضغط «السكرين» للمعاينة، وبعدها «موافق» عشان العملات توصله أو «رفض».</p>
@@ -274,7 +304,7 @@ function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";cle
 const audit=e=>db.ref("adminAuditLogs").push(Object.assign({adminUid:auth.currentUser.uid,createdAt:Date.now()},e));
 async function run(fn){try{await fn()}catch(e){toast("تعذر التنفيذ — تحقق من قواعد Firebase")}}
 
-const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["store","🛍️ متجر الإطارات"],["topup","💳 الشحن"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["theme","🎨 الألوان"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"]];
+const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["entrances","🚗 الدخوليات"],["store","🛍️ متجر الإطارات"],["topup","💳 الشحن"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["theme","🎨 الألوان"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"]];
 $("nav").innerHTML=SECS.map(s=>`<button data-go="${s[0]}">${s[1]}</button>`).join("");
 function go(k){document.querySelectorAll("[data-sec]").forEach(e=>e.classList.toggle("hidden",e.dataset.sec!==k));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===k));if(k==="cup")loadCup()}
 $("nav").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)};go("dash");
@@ -317,15 +347,15 @@ let started=false;
 function start(){
   if(started)return;started=true;
   const on=(p,cb)=>db.ref(p).on("value",s=>cb(s.val()),()=>toast("تعذر القراءة من "+p));
-  on("publicProfiles",v=>{P=v||{};users();stats()});
+  on("publicProfiles",v=>{P=v||{};users();stats();entUsers();entUi()});
   on("economy/wallets",v=>{W=v||{};users();stats()});
   on("rooms",v=>{R=v||{};rooms();stats()});
   on("gifts",v=>{G=v||{};gifts();stats()});
-  on("giftSounds",v=>{SN=v||{};sounds()});
+  on("giftSounds",v=>{SN=v||{};sounds();entSoundPick()});
   on("profileFrames/catalog",v=>{FR=v||{};frameUsers();frameRows();storeRows()});
   on("appConfig/theme",v=>{TH=v||{};themeFill()});
   on("banners",v=>{B=Array.isArray(v)?v.filter(Boolean):Object.values(v||{});banners()});
-  on("app_settings",v=>{SET=v||{};fillSettings();fillTopupSettings()});
+  on("app_settings",v=>{SET=v||{};fillSettings();fillTopupSettings();entUi()});
   on("topups",v=>{TP=v||{};topupRows()});
   on("reports",v=>{RP=v||{};reports();stats()});
   db.ref("adminAuditLogs").limitToLast(60).on("value",s=>{
@@ -496,6 +526,109 @@ function frameRows(){
  tb.innerHTML=rows.map(r=>'<tr><td>'+esc(r.name)+'<div class="mut">'+esc(r.uid)+'</div></td><td>'+esc(r.frame.name||"إطار")+'</td><td>'+(r.frame.expiresAt?esc(new Date(Number(r.frame.expiresAt)).toLocaleString("ar-EG")):"بدون انتهاء")+'</td><td><button class="btn bad sm" data-fr-revoke="'+esc(r.uid)+'" data-fr-id="'+esc(r.frame.id)+'">سحب</button></td></tr>').join("")||'<tr><td colspan="4" class="mut">لا توجد إطارات مفعّلة حالياً</td></tr>';
 }
 $("fr-body").onclick=e=>{const b=e.target.closest("[data-fr-revoke]");if(!b)return;const uid=b.dataset.frRevoke,id=b.dataset.frId;if(!confirm("سحب الإطار من هذا المستخدم؟"))return;run(async()=>{await db.ref("users/"+uid+"/profileFrames/"+id).remove();const a=db.ref("publicProfiles/"+uid+"/activeProfileFrame");const snap=await a.once("value");if((snap.val()||{}).id===id){await a.remove();await db.ref("users/"+uid+"/activeProfileFrame").remove();}await audit({action:"revokeProfileFrame",targetUid:uid,note:id});toast("تم سحب الإطار");frameRows()})};
+
+/* ===================== 🚗 دخوليات الغرفة ===================== */
+const ENT_BUILTIN={id:"builtin",name:"🚗 عربية Bugatti (الأساسية)",imageUrl:"./assets/room-entry-car.gif",soundUrl:"./assets/room-entry-car.mp3",durationSec:5};
+const entCat=()=>(SET&&SET.entrances&&typeof SET.entrances==="object")?SET.entrances:{};
+const entGrants=()=>(SET&&SET.entranceGrants&&typeof SET.entranceGrants==="object")?SET.entranceGrants:{};
+const entName=id=>id==="builtin"?ENT_BUILTIN.name:((entCat()[id]||{}).name||"(محذوفة)");
+const EN_IMG_RE=/^https:\/\/\S+\.(gif|png|webp|jpe?g)(\?\S*)?$/i, EN_SND_RE=/^https:\/\/\S+\.(mp3|wav|ogg|m4a|aac)(\?\S*)?$/i;
+try{const s=JSON.parse(localStorage.getItem("rvCld")||"null");if(s){if(s.cloud)$("en-cloud").value=s.cloud;if(s.preset)$("en-preset").value=s.preset}}catch(e){}
+function entUi(){
+  if(!$("en-default"))return;
+  const cat=entCat(), ids=Object.keys(cat).sort((a,b)=>(cat[b].createdAt||0)-(cat[a].createdAt||0));
+  const opts=['<option value="builtin">'+esc(ENT_BUILTIN.name)+'</option>'].concat(ids.filter(i=>cat[i].active!==false).map(i=>'<option value="'+esc(i)+'">'+esc(cat[i].name||"دخولية")+'</option>'));
+  const dOld=$("en-default").value, gOld=$("en-grant-ent").value;
+  $("en-default").innerHTML=opts.concat(['<option value="none">🚫 بدون دخولية (إيقاف)</option>']).join("");
+  $("en-default").value=(SET.defaultEntrance&&(SET.defaultEntrance==="none"||SET.defaultEntrance==="builtin"||cat[SET.defaultEntrance]))?SET.defaultEntrance:"builtin";
+  $("en-grant-ent").innerHTML=opts.join("");
+  if(gOld&&[...$("en-grant-ent").options].some(o=>o.value===gOld))$("en-grant-ent").value=gOld;
+  const defId=$("en-default").value;
+  $("en-body").innerHTML=ids.map(i=>{const e=cat[i];return '<tr><td><b>'+esc(e.name||"دخولية")+'</b>'+(defId===i?' <span class="pill">افتراضية</span>':'')+'<div class="mut" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.imageUrl)+'</div></td><td>'+esc(e.durationSec||5)+' ث</td><td>'+(e.soundUrl?'🔊':'—')+'</td><td>'+(e.active===false?'<span class="mut">متوقفة</span>':'مفعّلة')+'</td><td><div class="row"><button class="btn sm" data-en-pv="'+esc(i)+'">▶</button><button class="btn ghost sm" data-en-tg="'+esc(i)+'">'+(e.active===false?'تفعيل':'إيقاف')+'</button><button class="btn bad sm" data-en-del="'+esc(i)+'">حذف</button></div></td></tr>'}).join("")||'<tr><td colspan="5" class="mut">لا توجد دخوليات مضافة — العربية الأساسية هي اللي شغالة</td></tr>';
+  const gr=entGrants();
+  $("en-grants").innerHTML=Object.keys(gr).map(u=>{const g=gr[u]||{};const exp=Number(g.expiresAt);return '<tr><td>'+esc(nameOf(u))+'<div class="mut">'+esc((P[u]||{}).specialId||u)+'</div></td><td>'+esc(entName(g.entranceId))+'</td><td>'+(exp?(exp<Date.now()?'<span class="mut">منتهية</span>':esc(new Date(exp).toLocaleString("ar-EG"))):"بدون انتهاء")+'</td><td><button class="btn bad sm" data-en-rv="'+esc(u)+'">سحب</button></td></tr>'}).join("")||'<tr><td colspan="4" class="mut">لا توجد دخوليات ممنوحة</td></tr>';
+}
+function entUsers(){
+  const sel=$("en-user"); if(!sel)return; const old=sel.value;
+  const ids=Object.keys(P||{}).sort((a,b)=>String((P[a]||{}).name||"").localeCompare(String((P[b]||{}).name||"")));
+  sel.innerHTML='<option value="">اختر المستخدم</option>'+ids.map(id=>'<option value="'+esc(id)+'">'+esc((P[id]||{}).name||"مستخدم")+' — '+esc((P[id]||{}).specialId||id)+'</option>').join("");
+  if(ids.includes(old))sel.value=old;
+}
+function entSoundPick(){
+  const sel=$("en-snd-pick"); if(!sel)return;
+  const l=Object.keys(SN||{}).map(k=>SN[k]).filter(x=>x&&x.url);
+  sel.innerHTML='<option value="">— أو اختر من مكتبة الأصوات —</option>'+l.map(x=>'<option value="'+esc(x.url)+'">'+esc(x.name)+'</option>').join("");
+}
+$("en-snd-pick").onchange=()=>{if($("en-snd-pick").value)$("en-snd").value=$("en-snd-pick").value};
+function entPreview(imageUrl,soundUrl,sec){
+  const old=document.getElementById("en-pv");if(old)old.remove();
+  const ov=document.createElement("div");ov.id="en-pv";
+  ov.style.cssText="position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,rgba(46,28,8,.7),rgba(0,0,0,.92));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer";
+  const im=document.createElement("img");im.style.cssText="width:min(96vw,640px);max-height:55vh;object-fit:contain";im.onerror=()=>{im.replaceWith(Object.assign(document.createElement("div"),{textContent:"⚠️ تعذر تحميل الصورة — تأكد من الرابط",style:"color:#ffd96b;font-weight:800"}))};im.src=imageUrl;
+  const tip=document.createElement("div");tip.textContent="معاينة — اضغط للإغلاق";tip.style.cssText="color:#fff;opacity:.8;font-size:13px";
+  ov.append(im,tip);document.body.appendChild(ov);
+  let au=null;if(soundUrl){try{au=new Audio(soundUrl);au.volume=.85;const p=au.play();if(p&&p.catch)p.catch(()=>toast("تعذر تشغيل الصوت — تأكد من الرابط"))}catch(e){}}
+  const close=()=>{clearTimeout(t);try{if(au)au.pause()}catch(e){}ov.remove()};
+  const t=setTimeout(close,Math.max(3,Math.min(10,Number(sec)||5))*1000);ov.onclick=close;
+}
+async function cldUpload(file){
+  const cloud=$("en-cloud").value.trim(),preset=$("en-preset").value.trim();
+  if(!cloud||!preset)throw new Error("اكتب Cloud name و Upload preset (من إعدادات Cloudinary → Upload)");
+  if(!file)throw new Error("اختر ملف أولاً");
+  if(file.size>15*1024*1024)throw new Error("الملف أكبر من 15MB");
+  const fd=new FormData();fd.append("file",file);fd.append("upload_preset",preset);
+  const r=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cloud)+"/auto/upload",{method:"POST",body:fd});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok||!j||!j.secure_url)throw new Error((j&&j.error&&j.error.message)||"فشل الرفع");
+  try{localStorage.setItem("rvCld",JSON.stringify({cloud,preset}))}catch(e){}
+  return j.secure_url;
+}
+function entUpBtn(btnId,fileId,targetId){
+  $(btnId).onclick=async()=>{const b=$(btnId);b.disabled=true;$("en-status").textContent="جاري الرفع...";
+    try{const u=await cldUpload($(fileId).files[0]);$(targetId).value=u;$("en-status").textContent="✅ تم الرفع";toast("تم الرفع")}
+    catch(e){$("en-status").textContent="❌ "+(e.message||"فشل الرفع");toast(e.message||"فشل الرفع")}
+    b.disabled=false};
+}
+entUpBtn("en-img-up","en-img-file","en-img");entUpBtn("en-snd-up","en-snd-file","en-snd");
+function entForm(){
+  const name=$("en-name").value.trim(),imageUrl=$("en-img").value.trim(),soundUrl=$("en-snd").value.trim();
+  let sec=Math.round(Number($("en-sec").value));if(!(sec>=3))sec=5;if(sec>10)sec=10;
+  if(!name){toast("اكتب اسم الدخولية");return null}
+  if(!EN_IMG_RE.test(imageUrl)){toast("رابط الصورة لازم https وينتهي بـ GIF أو PNG أو WEBP");return null}
+  if(soundUrl&&!EN_SND_RE.test(soundUrl)){toast("رابط الصوت لازم https وينتهي بـ mp3 أو wav أو ogg");return null}
+  return {name,imageUrl,soundUrl,durationSec:sec};
+}
+$("en-prev").onclick=()=>{const imageUrl=$("en-img").value.trim();if(!EN_IMG_RE.test(imageUrl))return toast("اكتب رابط صورة صحيح أولاً");entPreview(imageUrl,$("en-snd").value.trim(),$("en-sec").value)};
+$("en-add").onclick=()=>run(async()=>{
+  const f=entForm();if(!f)return;
+  const id=db.ref("app_settings/entrances").push().key;
+  await db.ref("app_settings/entrances/"+id).set(Object.assign({id,active:true,createdAt:Date.now()},f));
+  await audit({action:"addEntrance",note:f.name});
+  ["en-name","en-img","en-snd"].forEach(i=>$(i).value="");$("en-snd-pick").value="";$("en-status").textContent="✅ تم الحفظ في المكتبة";toast("تمت إضافة الدخولية");
+});
+$("en-default-save").onclick=()=>run(async()=>{
+  const v=$("en-default").value;
+  await db.ref("app_settings").update({defaultEntrance:v});
+  await audit({action:"setDefaultEntrance",note:v});toast("تم حفظ الدخولية الافتراضية");
+});
+$("en-grant").onclick=()=>run(async()=>{
+  const entranceId=$("en-grant-ent").value,typedId=$("en-user-id").value.trim();let uid=$("en-user").value;
+  if(typedId){const m=Object.keys(P||{}).find(k=>String((P[k]||{}).specialId||"").trim()===typedId||k===typedId);if(!m)return toast("لم يتم العثور على مستخدم بهذا ID");uid=m}
+  if(!uid||!entranceId)return toast("اختر الدخولية والمستخدم");
+  const ms=Number($("en-dur").value)||0,expiresAt=ms?Date.now()+ms:0;
+  await db.ref("app_settings/entranceGrants/"+uid).set({entranceId,name:entName(entranceId),grantedAt:Date.now(),expiresAt});
+  await audit({action:"grantEntrance",targetUid:uid,note:entName(entranceId)});
+  $("en-user-id").value="";$("en-user").value="";toast("تم إهداء الدخولية للمستخدم 🎁");
+});
+$("en-body").onclick=e=>{
+  const pv=e.target.closest("[data-en-pv]"),tg=e.target.closest("[data-en-tg]"),dl=e.target.closest("[data-en-del]");
+  if(pv){const x=entCat()[pv.dataset.enPv];if(x)entPreview(x.imageUrl,x.soundUrl,x.durationSec);return}
+  if(tg)return run(async()=>{const id=tg.dataset.enTg;await db.ref("app_settings/entrances/"+id+"/active").set((entCat()[id]||{}).active===false);toast("تم التحديث")});
+  if(dl){const id=dl.dataset.enDel;if(!confirm("حذف الدخولية من المكتبة؟ (اللي اتهدت له هيرجع للافتراضية)"))return;
+    run(async()=>{await db.ref("app_settings/entrances/"+id).remove();if(SET.defaultEntrance===id)await db.ref("app_settings").update({defaultEntrance:"builtin"});await audit({action:"deleteEntrance",note:id});toast("تم الحذف")})}
+};
+$("en-grants").onclick=e=>{const b=e.target.closest("[data-en-rv]");if(!b)return;if(!confirm("سحب الدخولية من هذا المستخدم؟"))return;run(async()=>{await db.ref("app_settings/entranceGrants/"+b.dataset.enRv).remove();toast("تم السحب")})};
+
 
 async function loadCup(){
   const tb=$("c-body");tb.innerHTML=`<tr><td colspan="4" class="mut">جاري التحميل...</td></tr>`;
