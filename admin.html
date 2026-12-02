@@ -39,6 +39,16 @@ code{color:#c4b5fd}.mut{color:var(--mut);font-size:12px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1f2937;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:99;display:none;max-width:90vw}
 .login{max-width:380px;margin:12vh auto;text-align:center}
 .thumb{width:90px;height:50px;border-radius:8px;object-fit:cover;background:var(--panel2)}
+/* ===== إدارة المتجر (تبويبات الأقسام) ===== */
+.st-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:12px}
+.st-tab{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel2);color:var(--mut);border-radius:14px;padding:10px 12px;font:inherit;font-weight:800;cursor:pointer;text-align:start}
+.st-tab i{font-style:normal;font-size:20px}
+.st-tab small{display:block;font-size:10.5px;font-weight:600;opacity:.8}
+.st-tab.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent;box-shadow:0 6px 18px rgba(106,90,205,.35)}
+.st-tab.soon{opacity:.6}
+.st-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+.st-ph{text-align:center;padding:38px 14px}.st-ph i{display:block;font-style:normal;font-size:52px;margin-bottom:8px}
+.st-pv{width:64px;height:48px;object-fit:contain;border-radius:8px;background:var(--panel2)}
 
 /* ===== لوحة الألوان ===== */
 .th-presets{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
@@ -182,7 +192,8 @@ code{color:#c4b5fd}.mut{color:var(--mut);font-size:12px}
         <button class="btn ok" id="en-grant" type="button">🎁 إهداء الدخولية</button>
       </div>
       <div class="card"><h3>📚 مكتبة الدخوليات</h3><div class="scroll"><table><thead><tr><th>الدخولية</th><th>المدة</th><th>الصوت</th><th>الحالة</th><th></th></tr></thead><tbody id="en-body"></tbody></table></div></div>
-      <div class="card"><h3>الدخوليات الممنوحة للمستخدمين</h3><div class="scroll"><table><thead><tr><th>المستخدم</th><th>الدخولية</th><th>الصلاحية</th><th></th></tr></thead><tbody id="en-grants"></tbody></table></div></div>
+      <div class="card"><h3>🎒 الدخوليات المفعّلة عند المستخدمين (مشتراة / مهداة)</h3><div class="scroll"><table><thead><tr><th>المستخدم</th><th>الدخولية</th><th>الصلاحية</th><th></th></tr></thead><tbody id="en-actives"></tbody></table></div></div>
+      <div class="card"><h3>الدخوليات الممنوحة قديماً (إجبارية)</h3><div class="scroll"><table><thead><tr><th>المستخدم</th><th>الدخولية</th><th>الصلاحية</th><th></th></tr></thead><tbody id="en-grants"></tbody></table></div></div>
     </section>
 
     <section data-sec="topup" class="hidden">
@@ -200,15 +211,50 @@ code{color:#c4b5fd}.mut{color:var(--mut);font-size:12px}
     </section>
 
     <section data-sec="store" class="hidden">
-      <div class="card"><h2>🛍️ متجر الإطارات</h2>
-        <p class="mut">المتجر فاضي لحد ما تضيف إطار. ضع رابط GIF/PNG مباشر (Cloudinary مثلاً) وحدد السعر، وبيظهر للمستخدمين في تبويب «🛍️ المتجر» جوه البروفايل.</p>
-        <label>رابط الإطار (HTTPS ينتهي بـ GIF أو PNG)<input id="st-url" type="url" placeholder="https://res.cloudinary.com/.../frame.png" /></label>
-        <label>اسم الإطار<input id="st-name" type="text" /></label>
-        <div class="row"><label class="grow">السعر (عملات)<input id="st-price" type="number" min="0" value="1000" /></label>
-          <label class="grow">المدة بالأيام (0 = دائم)<input id="st-days" type="number" min="0" value="30" /></label></div>
-        <button class="btn ok" id="st-add" type="button" style="margin-top:8px">➕ إضافة للمتجر</button>
+      <div class="card"><h2 style="margin:0">🛍️ إدارة المتجر</h2>
+        <p class="mut" style="margin:6px 0 0">كل قسم له لوحة تحكم مستقلة — اللي بتضيفه هنا بيظهر للمستخدمين في «البروفايل ← المتجر»، وبعد الشراء بيروح على «🎒 حقيبتي» والمستخدم هو اللي يفعّله أو يوقّفه.</p>
+        <div class="st-tabs" id="st-tabs"></div>
       </div>
-      <div class="card"><h3>إطارات المتجر</h3><div class="scroll"><table><thead><tr><th>الصورة</th><th>الاسم</th><th>السعر 🪙</th><th>المدة</th><th>الحالة</th><th></th></tr></thead><tbody id="st-body"></tbody></table></div></div>
+
+      <div data-stp="frame">
+        <div class="st-stats" id="st-stats-frame"></div>
+        <div class="card"><h2>🖼️ إضافة إطار للمتجر</h2>
+          <p class="mut">ضع رابط GIF/PNG مباشر (Cloudinary مثلاً) وحدد السعر.</p>
+          <label>رابط الإطار (HTTPS ينتهي بـ GIF أو PNG)<input id="st-url" type="url" placeholder="https://res.cloudinary.com/.../frame.png" /></label>
+          <label>اسم الإطار<input id="st-name" type="text" /></label>
+          <div class="row"><label class="grow">السعر (عملات)<input id="st-price" type="number" min="0" value="1000" /></label>
+            <label class="grow">المدة بالأيام (0 = دائم)<input id="st-days" type="number" min="0" value="30" /></label></div>
+          <button class="btn ok" id="st-add" type="button" style="margin-top:8px">➕ إضافة للمتجر</button>
+        </div>
+        <div class="card"><h3>إطارات المتجر</h3><div class="scroll"><table><thead><tr><th>الصورة</th><th>الاسم</th><th>السعر 🪙</th><th>المدة</th><th>الحالة</th><th></th></tr></thead><tbody id="st-body"></tbody></table></div></div>
+      </div>
+
+      <div data-stp="entry" class="hidden">
+        <div class="st-stats" id="st-stats-entry"></div>
+        <div class="card"><h2>🚗 إضافة دخولية للمتجر</h2>
+          <p class="mut">الدخولية بتظهر شاشة كاملة مع صوت لما صاحبها يدخل الغرفة. المستخدم يشتريها بالعملات، وتروح حقيبته، وهو يفعّلها أو يوقّفها براحته.</p>
+          <div class="row"><label class="grow">Cloudinary Cloud name<input id="se-cloud" autocomplete="off" style="direction:ltr" /></label>
+            <label class="grow">Upload preset (Unsigned)<input id="se-preset" placeholder="مثال: realvoice_unsigned" autocomplete="off" style="direction:ltr" /></label></div>
+          <label>اسم الدخولية<input id="se-name" placeholder="مثال: عربية ذهبية" /></label>
+          <label>رابط الصورة / GIF (https)<input id="se-img" type="url" placeholder="https://res.cloudinary.com/.../entry.gif" style="direction:ltr" /></label>
+          <div class="row"><input id="se-img-file" type="file" accept="image/gif,image/png,image/webp,image/jpeg" class="grow" /><button class="btn ghost sm" id="se-img-up" type="button">⬆️ رفع الصورة</button></div>
+          <label>رابط الصوت mp3 (اختياري)<input id="se-snd" type="url" placeholder="https://res.cloudinary.com/.../engine.mp3" style="direction:ltr" /></label>
+          <div class="row"><select id="se-snd-pick" class="grow"><option value="">— أو اختر من مكتبة الأصوات —</option></select>
+            <input id="se-snd-file" type="file" accept="audio/*" class="grow" /><button class="btn ghost sm" id="se-snd-up" type="button">⬆️ رفع الصوت</button></div>
+          <div class="row">
+            <label class="grow">السعر (عملات)<input id="se-price" type="number" min="0" value="5000" /></label>
+            <label class="grow">مدة الملكية بالأيام (0 = دائمة)<input id="se-days" type="number" min="0" value="30" /></label>
+            <label class="grow">مدة العرض (ثانية 3–10)<input id="se-sec" type="number" min="3" max="10" value="5" /></label>
+            <label class="grow">الترتيب في المتجر (الأصغر أولاً)<input id="se-order" type="number" value="0" /></label>
+          </div>
+          <div class="row" style="margin-top:6px"><button class="btn ghost" id="se-prev" type="button">▶ معاينة</button><button class="btn ok" id="se-add" type="button">➕ إضافة للمتجر</button></div>
+          <div id="se-status" class="mut" style="margin-top:8px"></div>
+        </div>
+        <div class="card"><h3>🚗 دخوليات المتجر</h3><div class="scroll"><table><thead><tr><th>المعاينة</th><th>الاسم</th><th>السعر 🪙</th><th>الملكية</th><th>العرض</th><th>الصوت</th><th>الحالة</th><th></th></tr></thead><tbody id="se-body"></tbody></table></div></div>
+      </div>
+
+      <div data-stp="soon" class="hidden"><div class="card st-ph"><i id="st-soon-ic">🚧</i><h2 id="st-soon-t" style="margin-bottom:6px"></h2>
+        <p class="mut">القسم ده ظاهر للمستخدمين في المتجر لكن لسه ما اتفعّلش (مفيش له تطبيق عند المستخدم)، فمش هينفع تبيع منه دلوقتي. لما نجهّزه هتلاقي هنا لوحة تحكم كاملة زي الإطارات والدخوليات.</p></div></div>
     </section>
 
     <section data-sec="cup" class="hidden"><div class="card">
@@ -304,7 +350,7 @@ function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";cle
 const audit=e=>db.ref("adminAuditLogs").push(Object.assign({adminUid:auth.currentUser.uid,createdAt:Date.now()},e));
 async function run(fn){try{await fn()}catch(e){toast("تعذر التنفيذ — تحقق من قواعد Firebase")}}
 
-const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["entrances","🚗 الدخوليات"],["store","🛍️ متجر الإطارات"],["topup","💳 الشحن"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["theme","🎨 الألوان"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"]];
+const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["entrances","🚗 الدخوليات"],["store","🛍️ إدارة المتجر"],["topup","💳 الشحن"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["theme","🎨 الألوان"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"]];
 $("nav").innerHTML=SECS.map(s=>`<button data-go="${s[0]}">${s[1]}</button>`).join("");
 function go(k){document.querySelectorAll("[data-sec]").forEach(e=>e.classList.toggle("hidden",e.dataset.sec!==k));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===k));if(k==="cup")loadCup()}
 $("nav").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)};go("dash");
@@ -351,7 +397,7 @@ function start(){
   on("economy/wallets",v=>{W=v||{};users();stats()});
   on("rooms",v=>{R=v||{};rooms();stats()});
   on("gifts",v=>{G=v||{};gifts();stats()});
-  on("giftSounds",v=>{SN=v||{};sounds();entSoundPick()});
+  on("giftSounds",v=>{SN=v||{};sounds();entSoundPick();seSoundPick()});
   on("profileFrames/catalog",v=>{FR=v||{};frameUsers();frameRows();storeRows()});
   on("appConfig/theme",v=>{TH=v||{};themeFill()});
   on("banners",v=>{B=Array.isArray(v)?v.filter(Boolean):Object.values(v||{});banners()});
@@ -544,7 +590,9 @@ function entUi(){
   $("en-grant-ent").innerHTML=opts.join("");
   if(gOld&&[...$("en-grant-ent").options].some(o=>o.value===gOld))$("en-grant-ent").value=gOld;
   const defId=$("en-default").value;
-  $("en-body").innerHTML=ids.map(i=>{const e=cat[i];return '<tr><td><b>'+esc(e.name||"دخولية")+'</b>'+(defId===i?' <span class="pill">افتراضية</span>':'')+'<div class="mut" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.imageUrl)+'</div></td><td>'+esc(e.durationSec||5)+' ث</td><td>'+(e.soundUrl?'🔊':'—')+'</td><td>'+(e.active===false?'<span class="mut">متوقفة</span>':'مفعّلة')+'</td><td><div class="row"><button class="btn sm" data-en-pv="'+esc(i)+'">▶</button><button class="btn ghost sm" data-en-tg="'+esc(i)+'">'+(e.active===false?'تفعيل':'إيقاف')+'</button><button class="btn bad sm" data-en-del="'+esc(i)+'">حذف</button></div></td></tr>'}).join("")||'<tr><td colspan="5" class="mut">لا توجد دخوليات مضافة — العربية الأساسية هي اللي شغالة</td></tr>';
+  $("en-body").innerHTML=ids.map(i=>{const e=cat[i];return '<tr><td><b>'+esc(e.name||"دخولية")+'</b>'+(defId===i?' <span class="pill">افتراضية</span>':'')+(e.forSale===true?' <span class="pill">🛍️ في المتجر</span>':'')+'<div class="mut" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.imageUrl)+'</div></td><td>'+esc(e.durationSec||5)+' ث</td><td>'+(e.soundUrl?'🔊':'—')+'</td><td>'+(e.active===false?'<span class="mut">متوقفة</span>':'مفعّلة')+'</td><td><div class="row"><button class="btn sm" data-en-pv="'+esc(i)+'">▶</button><button class="btn ghost sm" data-en-sale="'+esc(i)+'">'+(e.forSale===true?'إزالة من المتجر':'🛍️ للمتجر')+'</button><button class="btn ghost sm" data-en-tg="'+esc(i)+'">'+(e.active===false?'تفعيل':'إيقاف')+'</button><button class="btn bad sm" data-en-del="'+esc(i)+'">حذف</button></div></td></tr>'}).join("")||'<tr><td colspan="5" class="mut">لا توجد دخوليات مضافة — العربية الأساسية هي اللي شغالة</td></tr>';
+  entActivesRows();
+  seRender();
   const gr=entGrants();
   $("en-grants").innerHTML=Object.keys(gr).map(u=>{const g=gr[u]||{};const exp=Number(g.expiresAt);return '<tr><td>'+esc(nameOf(u))+'<div class="mut">'+esc((P[u]||{}).specialId||u)+'</div></td><td>'+esc(entName(g.entranceId))+'</td><td>'+(exp?(exp<Date.now()?'<span class="mut">منتهية</span>':esc(new Date(exp).toLocaleString("ar-EG"))):"بدون انتهاء")+'</td><td><button class="btn bad sm" data-en-rv="'+esc(u)+'">سحب</button></td></tr>'}).join("")||'<tr><td colspan="4" class="mut">لا توجد دخوليات ممنوحة</td></tr>';
 }
@@ -571,8 +619,8 @@ function entPreview(imageUrl,soundUrl,sec){
   const close=()=>{clearTimeout(t);try{if(au)au.pause()}catch(e){}ov.remove()};
   const t=setTimeout(close,Math.max(3,Math.min(10,Number(sec)||5))*1000);ov.onclick=close;
 }
-async function cldUpload(file){
-  const cloud=$("en-cloud").value.trim(),preset=$("en-preset").value.trim();
+async function cldUpload(file,cEl,pEl){
+  const cloud=(cEl||$("en-cloud")).value.trim(),preset=(pEl||$("en-preset")).value.trim();
   if(!cloud||!preset)throw new Error("اكتب Cloud name و Upload preset (من إعدادات Cloudinary → Upload)");
   if(!file)throw new Error("اختر ملف أولاً");
   if(file.size>15*1024*1024)throw new Error("الملف أكبر من 15MB");
@@ -616,12 +664,26 @@ $("en-grant").onclick=()=>run(async()=>{
   if(typedId){const m=Object.keys(P||{}).find(k=>String((P[k]||{}).specialId||"").trim()===typedId||k===typedId);if(!m)return toast("لم يتم العثور على مستخدم بهذا ID");uid=m}
   if(!uid||!entranceId)return toast("اختر الدخولية والمستخدم");
   const ms=Number($("en-dur").value)||0,expiresAt=ms?Date.now()+ms:0;
-  await db.ref("app_settings/entranceGrants/"+uid).set({entranceId,name:entName(entranceId),grantedAt:Date.now(),expiresAt});
+  if(entranceId==="builtin"){
+    await db.ref("app_settings/entranceGrants/"+uid).set({entranceId,name:entName(entranceId),grantedAt:Date.now(),expiresAt});
+  }else{
+    const e=entCat()[entranceId];if(!e)return toast("الدخولية غير موجودة في المكتبة");
+    const item={id:entranceId,name:e.name||"دخولية",imageUrl:e.imageUrl,soundUrl:e.soundUrl||"",durationSec:e.durationSec||5};
+    await db.ref("users/"+uid+"/entrances/"+entranceId).set(Object.assign({grantedAt:Date.now(),expiresAt},item));
+    const act=Object.assign({expiresAt},item);
+    await db.ref("publicProfiles/"+uid+"/activeEntrance").set(act);
+    await db.ref("users/"+uid+"/activeEntrance").set(act);
+  }
   await audit({action:"grantEntrance",targetUid:uid,note:entName(entranceId)});
   $("en-user-id").value="";$("en-user").value="";toast("تم إهداء الدخولية للمستخدم 🎁");
 });
 $("en-body").onclick=e=>{
-  const pv=e.target.closest("[data-en-pv]"),tg=e.target.closest("[data-en-tg]"),dl=e.target.closest("[data-en-del]");
+  const pv=e.target.closest("[data-en-pv]"),tg=e.target.closest("[data-en-tg]"),dl=e.target.closest("[data-en-del]"),sl=e.target.closest("[data-en-sale]");
+  if(sl){const id=sl.dataset.enSale,x=entCat()[id]||{};
+    if(x.forSale===true){if(!confirm("إزالة الدخولية من المتجر؟ (اللي اشتراها تفضل معاه)"))return;return run(async()=>{await db.ref("app_settings/entrances/"+id+"/forSale").set(false);await audit({action:"removeStoreEntrance",note:id});toast("تمت الإزالة من المتجر")})}
+    const pr=prompt("سعر الدخولية (عملات):",x.price||5000);if(pr===null)return;const price=Math.floor(Number(pr));if(!(price>=0))return toast("سعر غير صحيح");
+    const dy=prompt("مدة الملكية بالأيام (0 = دائمة):",x.days==null?30:x.days);if(dy===null)return;const days=Math.max(0,Math.floor(Number(dy)||0));
+    return run(async()=>{await db.ref("app_settings/entrances/"+id).update({forSale:true,price,days});await audit({action:"addStoreEntrance",note:(x.name||id)+" — "+price});toast("اتضافت للمتجر 🛍️")})}
   if(pv){const x=entCat()[pv.dataset.enPv];if(x)entPreview(x.imageUrl,x.soundUrl,x.durationSec);return}
   if(tg)return run(async()=>{const id=tg.dataset.enTg;await db.ref("app_settings/entrances/"+id+"/active").set((entCat()[id]||{}).active===false);toast("تم التحديث")});
   if(dl){const id=dl.dataset.enDel;if(!confirm("حذف الدخولية من المكتبة؟ (اللي اتهدت له هيرجع للافتراضية)"))return;
@@ -629,6 +691,81 @@ $("en-body").onclick=e=>{
 };
 $("en-grants").onclick=e=>{const b=e.target.closest("[data-en-rv]");if(!b)return;if(!confirm("سحب الدخولية من هذا المستخدم؟"))return;run(async()=>{await db.ref("app_settings/entranceGrants/"+b.dataset.enRv).remove();toast("تم السحب")})};
 
+
+/* ===================== 🛍️ إدارة المتجر — تبويبات الأقسام ===================== */
+const ST_TABS=[["frame","🖼️","الإطار",true],["entry","🚗","الدخولة",true],["ring","💍","الخاتم",false],["ride","🐎","الركوبة",false],["bubble","💬","إطار الفقاعات",false],["bg","🌄","خلفية الصفحة الشخصية",false]];
+function stTab(k){
+  const tab=ST_TABS.find(x=>x[0]===k)||ST_TABS[0];
+  document.querySelectorAll("[data-stp]").forEach(e=>e.classList.add("hidden"));
+  const target=tab[3]?tab[0]:"soon";
+  const pn=document.querySelector('[data-stp="'+target+'"]');if(pn)pn.classList.remove("hidden");
+  if(!tab[3]){$("st-soon-ic").textContent=tab[1];$("st-soon-t").textContent="قسم «"+tab[2]+"» — قريباً"}
+  document.querySelectorAll("[data-st-tab]").forEach(b=>b.classList.toggle("on",b.dataset.stTab===tab[0]));
+}
+$("st-tabs").innerHTML=ST_TABS.map(x=>'<button class="st-tab'+(x[3]?'':' soon')+'" type="button" data-st-tab="'+x[0]+'"><i>'+x[1]+'</i><span>'+x[2]+'<small>'+(x[3]?'لوحة تحكم مفعّلة':'قريباً')+'</small></span></button>').join("");
+$("st-tabs").onclick=e=>{const b=e.target.closest("[data-st-tab]");if(b)stTab(b.dataset.stTab)};
+stTab("frame");
+
+/* ----- قسم الدخولة ----- */
+try{const s=JSON.parse(localStorage.getItem("rvCld")||"null");$("se-cloud").value=(s&&s.cloud)||"lplvzed5";if(s&&s.preset)$("se-preset").value=s.preset}catch(e){$("se-cloud").value="lplvzed5"}
+function seSoundPick(){
+  const sel=$("se-snd-pick");if(!sel)return;
+  const l=Object.keys(SN||{}).map(k=>SN[k]).filter(x=>x&&x.url);
+  sel.innerHTML='<option value="">— أو اختر من مكتبة الأصوات —</option>'+l.map(x=>'<option value="'+esc(x.url)+'">'+esc(x.name)+'</option>').join("");
+}
+$("se-snd-pick").onchange=()=>{if($("se-snd-pick").value)$("se-snd").value=$("se-snd-pick").value};
+function seUpBtn(btnId,fileId,targetId){
+  $(btnId).onclick=async()=>{const b=$(btnId);b.disabled=true;$("se-status").textContent="جاري الرفع...";
+    try{const u=await cldUpload($(fileId).files[0],$("se-cloud"),$("se-preset"));$(targetId).value=u;$("se-status").textContent="✅ تم الرفع";toast("تم الرفع")}
+    catch(e){$("se-status").textContent="❌ "+(e.message||"فشل الرفع");toast(e.message||"فشل الرفع")}
+    b.disabled=false};
+}
+seUpBtn("se-img-up","se-img-file","se-img");seUpBtn("se-snd-up","se-snd-file","se-snd");
+function seForm(){
+  const name=$("se-name").value.trim(),imageUrl=$("se-img").value.trim(),soundUrl=$("se-snd").value.trim();
+  const price=Math.floor(Number($("se-price").value)),days=Math.max(0,Math.floor(Number($("se-days").value)||0)),order=Math.floor(Number($("se-order").value)||0);
+  let sec=Math.round(Number($("se-sec").value));if(!(sec>=3))sec=5;if(sec>10)sec=10;
+  if(!name){toast("اكتب اسم الدخولية");return null}
+  if(!EN_IMG_RE.test(imageUrl)){toast("رابط الصورة لازم https وينتهي بـ GIF أو PNG أو WEBP");return null}
+  if(soundUrl&&!EN_SND_RE.test(soundUrl)){toast("رابط الصوت لازم https وينتهي بـ mp3 أو wav أو ogg");return null}
+  if(!(price>=0)){toast("السعر غير صحيح");return null}
+  return {name,imageUrl,soundUrl,durationSec:sec,price,days,order};
+}
+$("se-prev").onclick=()=>{const u=$("se-img").value.trim();if(!EN_IMG_RE.test(u))return toast("اكتب رابط صورة صحيح أولاً");entPreview(u,$("se-snd").value.trim(),$("se-sec").value)};
+$("se-add").onclick=()=>run(async()=>{
+  const f=seForm();if(!f)return;
+  const id=db.ref("app_settings/entrances").push().key;
+  await db.ref("app_settings/entrances/"+id).set(Object.assign({id,forSale:true,active:true,createdAt:Date.now()},f));
+  await audit({action:"addStoreEntrance",note:f.name+" — "+f.price});
+  ["se-name","se-img","se-snd"].forEach(i=>$(i).value="");$("se-snd-pick").value="";$("se-status").textContent="✅ اتضافت للمتجر";toast("تمت إضافة الدخولية للمتجر 🛍️");
+});
+function seRender(){
+  const tb=$("se-body");if(!tb)return;
+  const cat=entCat();
+  const rows=Object.keys(cat).map(id=>Object.assign({id},cat[id])).filter(e=>e&&e.forSale===true).sort((a,b)=>(Number(a.order||0)-Number(b.order||0))||((b.createdAt||0)-(a.createdAt||0)));
+  stStats("st-stats-entry",rows);
+  tb.innerHTML=rows.map(e=>'<tr><td><img class="st-pv" src="'+esc(e.imageUrl)+'" alt=""></td><td><b>'+esc(e.name||"دخولية")+'</b></td><td>'+num(e.price)+'</td><td>'+(Number(e.days)?esc(e.days)+" يوم":"دائمة")+'</td><td>'+esc(e.durationSec||5)+' ث</td><td>'+(e.soundUrl?"🔊":"—")+'</td><td>'+(e.active===false?'<span class="pill off">⏸️ مخفية</span>':'<span class="pill">✅ معروضة</span>')+'</td><td><div class="row">'+
+    '<button class="btn sm" data-se-pv="'+esc(e.id)+'">▶</button><button class="btn ghost sm" data-se-price="'+esc(e.id)+'">السعر</button><button class="btn ghost sm" data-se-days="'+esc(e.id)+'">المدة</button><button class="btn ghost sm" data-se-tog="'+esc(e.id)+'">'+(e.active===false?"إظهار":"إخفاء")+'</button><button class="btn bad sm" data-se-rm="'+esc(e.id)+'">إزالة</button></div></td></tr>').join("")||'<tr><td colspan="8" class="mut">المتجر فاضي — أضف أول دخولية من الأعلى</td></tr>';
+}
+$("se-body").onclick=e=>{
+  const pv=e.target.closest("[data-se-pv]"),pr=e.target.closest("[data-se-price]"),dy=e.target.closest("[data-se-days]"),tg=e.target.closest("[data-se-tog]"),rm=e.target.closest("[data-se-rm]");
+  if(pv){const x=entCat()[pv.dataset.sePv];if(x)entPreview(x.imageUrl,x.soundUrl,x.durationSec);return}
+  run(async()=>{
+    if(pr){const id=pr.dataset.sePrice,v=prompt("السعر الجديد (عملات):",(entCat()[id]||{}).price);if(v===null)return;const n=Math.floor(Number(v));if(!(n>=0))return toast("سعر غير صحيح");await db.ref("app_settings/entrances/"+id+"/price").set(n);await audit({action:"storeEntrancePrice",note:id+" → "+n});toast("تم تعديل السعر")}
+    if(dy){const id=dy.dataset.seDays,v=prompt("مدة الملكية بالأيام (0 = دائمة):",(entCat()[id]||{}).days||0);if(v===null)return;const n=Math.max(0,Math.floor(Number(v)||0));await db.ref("app_settings/entrances/"+id+"/days").set(n);await audit({action:"storeEntranceDays",note:id+" → "+n});toast("تم تعديل المدة")}
+    if(tg){const id=tg.dataset.seTog;await db.ref("app_settings/entrances/"+id+"/active").set((entCat()[id]||{}).active===false);toast("تم التحديث")}
+    if(rm){const id=rm.dataset.seRm;if(!confirm("إزالة الدخولية من المتجر؟ (اللي اشتراها تفضل معاه، وهتفضل في مكتبة الدخوليات)"))return;await db.ref("app_settings/entrances/"+id+"/forSale").set(false);await audit({action:"removeStoreEntrance",note:id});toast("تمت الإزالة من المتجر")}
+  });
+};
+
+/* ----- الدخوليات المفعّلة عند المستخدمين ----- */
+function entActivesRows(){
+  const tb=$("en-actives");if(!tb)return;const rows=[];
+  Object.keys(P||{}).forEach(uid=>{const p=P[uid]||{},a=p.activeEntrance;if(a&&a.id)rows.push({uid,name:p.name||uid,sid:p.specialId||uid,a})});
+  tb.innerHTML=rows.map(r=>{const exp=Number(r.a.expiresAt);return '<tr><td>'+esc(r.name)+'<div class="mut">'+esc(r.sid)+'</div></td><td>'+esc(r.a.name||"دخولية")+'</td><td>'+(exp?(exp<Date.now()?'<span class="mut">منتهية</span>':esc(new Date(exp).toLocaleString("ar-EG"))):"بدون انتهاء")+'</td><td><button class="btn bad sm" data-ea-rv="'+esc(r.uid)+'" data-ea-id="'+esc(r.a.id)+'">سحب</button></td></tr>'}).join("")||'<tr><td colspan="4" class="mut">لا توجد دخوليات مفعّلة حالياً</td></tr>';
+}
+$("en-actives").onclick=e=>{const b=e.target.closest("[data-ea-rv]");if(!b)return;const uid=b.dataset.eaRv,id=b.dataset.eaId;if(!confirm("سحب الدخولية من حقيبة هذا المستخدم؟"))return;
+  run(async()=>{await db.ref("users/"+uid+"/entrances/"+id).remove();await db.ref("publicProfiles/"+uid+"/activeEntrance").remove();await db.ref("users/"+uid+"/activeEntrance").remove();await audit({action:"revokeEntrance",targetUid:uid,note:id});toast("تم السحب")})};
 
 async function loadCup(){
   const tb=$("c-body");tb.innerHTML=`<tr><td colspan="4" class="mut">جاري التحميل...</td></tr>`;
@@ -717,9 +854,14 @@ $("tp-save").onclick=()=>run(async()=>{
   toast("تم حفظ الإعدادات ✅");
 });
 
+function stStats(id,rows){
+  const box=$(id);if(!box)return;const vis=rows.filter(r=>r.active!==false).length,avg=rows.length?Math.round(rows.reduce((s,r)=>s+Number(r.price||0),0)/rows.length):0;
+  box.innerHTML=[["إجمالي العناصر",rows.length],["معروضة للمستخدمين",vis],["مخفية",rows.length-vis],["متوسط السعر 🪙",avg]].map(x=>'<div class="stat"><b>'+num(x[1])+'</b><span>'+x[0]+'</span></div>').join("");
+}
 function storeRows(){
   const tb=$("st-body");if(!tb)return;
   const rows=Object.keys(FR||{}).map(id=>Object.assign({id},FR[id])).filter(f=>f&&f.forSale===true).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  stStats("st-stats-frame",rows);
   tb.innerHTML=rows.map(f=>'<tr><td><img class="thumb" style="width:50px;height:50px;object-fit:contain" src="'+esc(f.imageUrl)+'" alt=""></td><td>'+esc(f.name||"إطار")+'</td><td>'+num(f.price)+'</td><td>'+(Number(f.days)?esc(f.days)+" يوم":"دائم")+'</td><td>'+(f.active===false?"⏸️ مخفي":"✅ معروض")+'</td><td>'+
     '<button class="btn ghost sm" data-st-price="'+esc(f.id)+'">السعر</button> <button class="btn ghost sm" data-st-tog="'+esc(f.id)+'">'+(f.active===false?"إظهار":"إخفاء")+'</button> <button class="btn bad sm" data-st-del="'+esc(f.id)+'">حذف</button></td></tr>').join("")||'<tr><td colspan="6" class="mut">المتجر فاضي — أضف أول إطار من الأعلى</td></tr>';
 }

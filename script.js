@@ -1107,6 +1107,7 @@
       followersCount: followersTotal, followingCount: followingTotal, friendsCount: friendsTotal,
       receivedGifts: S.me.receivedGifts, receivedGiftLog: S.me.receivedGiftLog || {}, gifts: Number(S.me.gifts || 0),
       activeProfileFrame: (cloud.usersMap[S.me.id] || {}).activeProfileFrame || S.me.activeProfileFrame || null,
+      activeEntrance: (cloud.usersMap[S.me.id] || {}).activeEntrance || S.me.activeEntrance || null,
       hideFromSearch: !!(S.settings && S.settings.hideFromSearch),
       online: true, updatedAt: serverTs()
     };
@@ -1550,6 +1551,7 @@
         }
       }
       saveLocal();
+      if (UI.page === "profile") { try { renderEntranceStore(); renderEntranceBag(); } catch (e) { /* */ } }
     });
 
     startAdminConfigListeners();
@@ -1622,6 +1624,17 @@
       S.me.activeProfileFrame = snap.val() || null;
       cloud.usersMap[myId] = Object.assign({}, cloud.usersMap[myId] || {}, { activeProfileFrame: S.me.activeProfileFrame });
       saveLocal(); scheduleRenderAll();
+    });
+    onDb("my_entrances", myUserBase.child("entrances"), "value", function (snap) {
+      S.me.entrances = snap.val() || {};
+      saveLocal();
+      if (UI.page === "profile") renderProfile();
+    });
+    onDb("my_active_entrance", myUserBase.child("activeEntrance"), "value", function (snap) {
+      S.me.activeEntrance = snap.val() || null;
+      cloud.usersMap[myId] = Object.assign({}, cloud.usersMap[myId] || {}, { activeEntrance: S.me.activeEntrance });
+      saveLocal();
+      if (UI.page === "profile") renderProfile();
     });
 
     onDb("rel_followers", myUserBase.child("followers"), "value", function (snap) {
@@ -2885,6 +2898,93 @@
     else toast((res && res.error) || "تعذر شراء الإطار");
   }
 
+  /* ===================================================================
+   * 🚗 الدخوليات — المتجر + الحقيبة (نفس فكرة الإطارات)
+   * - الكتالوج: app_settings/entrances/{id} = { name, imageUrl, soundUrl, durationSec, forSale, price, days, active }
+   * - الشراء:  سيرفر الرصيد /buyEntrance بيخصم العملات ويكتب users/{uid}/entrances/{id}
+   * - التفعيل: المستخدم يختار من الحقيبة → publicProfiles/{uid}/activeEntrance (عشان يشوفها كل اللي في الغرفة)
+   * =================================================================== */
+  function getEntranceCatalog() {
+    var st = (S && S.appSettings) || {};
+    return (st.entrances && typeof st.entrances === "object") ? st.entrances : {};
+  }
+  function getOwnedEntrances() {
+    var raw = (S && S.me && S.me.entrances && typeof S.me.entrances === "object") ? S.me.entrances : {};
+    var t = Date.now();
+    return Object.keys(raw).map(function (k) { var e = raw[k] || {}; return Object.assign({}, e, { id: e.id || k }); })
+      .filter(function (e) { return e.imageUrl && (!Number(e.expiresAt) || Number(e.expiresAt) > t); })
+      .sort(function (a, b) { return Number(b.grantedAt || 0) - Number(a.grantedAt || 0); });
+  }
+  function entCardHTML(e, info, btns) {
+    return '<div class="pf-frame-item pf-ent-item"><div class="pf-frame-preview"><img src="' + esc(e.imageUrl) + '" alt="' + esc(e.name || "دخولية") + '" loading="lazy"></div>' +
+      '<div class="pf-frame-info"><b>' + esc(e.name || "دخولية") + '</b>' + info + '</div>' +
+      '<div class="pf-ent-btns">' + btns + '</div></div>';
+  }
+  function renderEntranceStore() {
+    var box = $("pf-entry-store-list"); if (!box || !S) return;
+    var cat = getEntranceCatalog();
+    var list = Object.keys(cat).map(function (id) { var e = cat[id] || {}; return Object.assign({}, e, { id: id }); })
+      .filter(function (e) { return e.forSale === true && e.active !== false && efOkUrl(e.imageUrl); })
+      .sort(function (a, b) { return (Number(a.order || 0) - Number(b.order || 0)) || (Number(a.price || 0) - Number(b.price || 0)); });
+    if (!list.length) { box.innerHTML = '<div class="meta">لا توجد دخوليات في المتجر حالياً — هتظهر هنا قريباً 🚗</div>'; return; }
+    var owned = {}; getOwnedEntrances().forEach(function (e) { owned[e.id] = true; });
+    box.innerHTML = list.map(function (e) {
+      var days = Number(e.days || 0), has = !!owned[e.id];
+      var info = '<small>' + (days ? "مدة " + days + " يوم" : "دائمة") + (e.soundUrl ? " • 🔊 بصوت" : "") + '</small><small>🪙 ' + fmtCoins(Number(e.price || 0)) + '</small>';
+      var btns = '<button class="btn sm ghost" type="button" data-ent-pv="' + esc(e.id) + '" data-ent-src="store">▶ معاينة</button>' +
+        (has ? '<button class="btn sm ghost" type="button" disabled>✅ مملوكة</button>'
+             : '<button class="btn sm ok" type="button" data-buy-ent="' + esc(e.id) + '" data-price="' + esc(Number(e.price || 0)) + '" data-name="' + esc(e.name || "دخولية") + '">شراء</button>');
+      return entCardHTML(e, info, btns);
+    }).join("");
+  }
+  async function buyEntranceAction(id, price, name) {
+    if (UI.isGuest) { toast("سجّل الدخول بحسابك أولاً"); return; }
+    if (!global.confirm("شراء دخولية «" + name + "» مقابل " + fmtCoins(price) + " عملة؟")) return;
+    var res = await callEconomyApi("buyEntrance", { entranceId: id });
+    if (res && res.ok) { toast("تم شراء الدخولية 🎉 هتلاقيها في 🎒 الحقيبة وتفعّلها وقت ما تحب"); renderProfile(); }
+    else toast((res && res.error) || "تعذر شراء الدخولية");
+  }
+  function renderEntranceBag() {
+    var box = $("pf-entries-list"); if (!box || !S || !S.me) return;
+    var list = getOwnedEntrances();
+    var active = S.me.activeEntrance || (cloud.usersMap[S.me.id] || {}).activeEntrance || null;
+    if (!list.length) { box.innerHTML = '<div class="meta">ما عندكش دخوليات — اشتري من 🛍️ المتجر ← الدخولة 🚗</div>'; return; }
+    box.innerHTML = list.map(function (e) {
+      var isActive = !!(active && active.id === e.id);
+      var exp = Number(e.expiresAt) ? 'ينتهي: ' + esc(new Date(Number(e.expiresAt)).toLocaleDateString("ar-EG")) : "بدون انتهاء";
+      var info = '<small>' + exp + '</small><small>' + (isActive ? "✅ مفعّلة" : "⏸️ غير مفعّلة") + '</small>';
+      var btns = '<button class="btn sm ghost" type="button" data-ent-pv="' + esc(e.id) + '" data-ent-src="bag">▶ معاينة</button>' +
+        '<button class="btn sm ' + (isActive ? "ghost" : "ok") + '" type="button" data-ent-action="' + (isActive ? "off" : "on") + '" data-ent-id="' + esc(e.id) + '">' + (isActive ? "إيقاف ⏹" : "تفعيل 🚗") + '</button>';
+      return entCardHTML(e, info, btns);
+    }).join("");
+  }
+  async function setActiveEntrance(entId) {
+    if (!S || !S.me || !cloud.on || !cloud.db || UI.isGuest) { toast("سجّل الدخول لاستخدام الحقيبة"); return; }
+    var chosen = null;
+    if (entId) {
+      chosen = getOwnedEntrances().filter(function (e) { return e.id === entId; })[0];
+      if (!chosen) { toast("الدخولية دي مش في حقيبتك أو انتهت صلاحيتها"); return; }
+    }
+    var active = chosen ? { id: chosen.id, name: chosen.name || "دخولية", imageUrl: chosen.imageUrl, soundUrl: chosen.soundUrl || "", durationSec: Number(chosen.durationSec || 5), expiresAt: Number(chosen.expiresAt || 0) } : null;
+    var uid = S.me.id, updates = {};
+    updates["publicProfiles/" + uid + "/activeEntrance"] = active;
+    updates["users/" + uid + "/activeEntrance"] = active;
+    try {
+      await cloud.db.ref().update(updates);
+      S.me.activeEntrance = active;
+      cloud.usersMap[uid] = Object.assign({}, cloud.usersMap[uid] || {}, { activeEntrance: active });
+      renderProfile();
+      toast(active ? "تم تفعيل الدخولية 🚗 هتظهر لما تدخل أي غرفة" : "تم إيقاف الدخولية — هتظهر الدخولية الافتراضية");
+    } catch (e) { toast("تعذر تحديث الدخولية، تحقق من قواعد Firebase"); }
+  }
+  function previewEntranceById(id, src) {
+    var item = null;
+    if (src === "bag") item = getOwnedEntrances().filter(function (e) { return e.id === id; })[0];
+    else { var c = getEntranceCatalog()[id]; if (c) item = Object.assign({ id: id }, c); }
+    if (!item || !efOkUrl(item.imageUrl)) { toast("تعذر عرض المعاينة"); return; }
+    efPreview(efNorm(item));
+  }
+
   function getOwnedProfileFrames() {
     var raw = S && S.me && S.me.profileFrames && typeof S.me.profileFrames === "object" ? S.me.profileFrames : {};
     var t = Date.now();
@@ -2976,6 +3076,8 @@
     $("pf-vip-badge").textContent = "VIP " + (getEffectiveVip(u) || 0);
     renderProfileFramesBag();
     renderFrameStore();
+    renderEntranceBag();
+    renderEntranceStore();
     renderProfileExtras();
     renderProfileHero(u);
     $("pf-blocked-count").textContent = (S.blocked || []).length;
@@ -3120,6 +3222,18 @@
     on("pf-store-list", function (e) {
       var b = e.target.closest("[data-buy-frame]"); if (!b) return;
       buyFrameAction(b.getAttribute("data-buy-frame"), Number(b.getAttribute("data-price")), b.getAttribute("data-name"));
+    });
+    on("pf-entry-store-list", function (e) {
+      var pv = e.target.closest("[data-ent-pv]");
+      if (pv) { previewEntranceById(pv.getAttribute("data-ent-pv"), "store"); return; }
+      var b = e.target.closest("[data-buy-ent]"); if (!b) return;
+      buyEntranceAction(b.getAttribute("data-buy-ent"), Number(b.getAttribute("data-price")), b.getAttribute("data-name"));
+    });
+    on("pf-entries-list", function (e) {
+      var pv = e.target.closest("[data-ent-pv]");
+      if (pv) { previewEntranceById(pv.getAttribute("data-ent-pv"), "bag"); return; }
+      var b = e.target.closest("[data-ent-action]"); if (!b) return;
+      setActiveEntrance(b.getAttribute("data-ent-action") === "off" ? "" : b.getAttribute("data-ent-id"));
     });
     on("pf-topup-btn", openTopupSheet);
     on("pf-convert-btn", openConvertSheet);
@@ -3875,10 +3989,13 @@
     var s = Number(e && e.durationSec); if (!(s >= 3)) s = 5; if (s > 10) s = 10;
     return { id: String(e.id || ""), imageUrl: String(e.imageUrl || ""), soundUrl: efOkUrl(e.soundUrl) ? String(e.soundUrl) : "", durationSec: s };
   }
-  /* يحدد الدخولية الخاصة بمستخدم: (1) المهداة له من الأدمن (2) الافتراضية من لوحة التحكم (3) العربية الأساسية */
+  /* يحدد الدخولية الخاصة بمستخدم: (0) اللي فعّلها من الحقيبة (1) المهداة له قديماً من الأدمن (2) الافتراضية من لوحة التحكم (3) العربية الأساسية */
   function efResolve(uid) {
     var st = (S && S.appSettings) || {}, cat = (st.entrances && typeof st.entrances === "object") ? st.entrances : {};
     var grants = (st.entranceGrants && typeof st.entranceGrants === "object") ? st.entranceGrants : {};
+    /* (0) الدخولية اللي المستخدم فعّلها بنفسه من الحقيبة (مشتراة أو مهداة) */
+    var ae = (resolveLiveUser(uid) || {}).activeEntrance;
+    if (ae && ae.id && efOkUrl(ae.imageUrl) && (!Number(ae.expiresAt) || Number(ae.expiresAt) > Date.now())) return efNorm(ae);
     var g = grants[uid];
     if (g && g.entranceId && (!Number(g.expiresAt) || Number(g.expiresAt) > Date.now())) {
       if (g.entranceId === "builtin") return EF_BUILTIN;
@@ -3980,8 +4097,13 @@
     if (!UI.roomId) { efReset(); return; } /* ما نعرضش لو الغرفة مش مفتوحة */
     if (efActive === 0 && efQueue.length) efShow(efQueue.shift()); /* واحدة في المرة */
   }
-  function efShow(uid) {
-    var fx = efResolve(uid);
+  function efPreview(fx) {
+    if (!fx) return;
+    if (efActive) { toast("استنى لحد ما الدخولية الحالية تخلص"); return; }
+    efShow(S.me.id, fx);
+  }
+  function efShow(uid, fxOverride) {
+    var fx = fxOverride || efResolve(uid);
     if (!fx) { efNext(); return; } /* الأدمن مقفل الدخوليات */
     efActive = 1; var tok = ++efTok;
     ensureEntryFxStyle();
@@ -4713,7 +4835,8 @@
     $("pgx-title").textContent = cat ? PGX_CATS[cat] : PGX_TITLES[name];
     if (cat) {
       $("pgx-frame-wrap").classList.toggle("hidden", cat !== "frame");
-      $("pgx-empty").classList.toggle("hidden", cat === "frame");
+      if ($("pgx-entry-wrap")) $("pgx-entry-wrap").classList.toggle("hidden", cat !== "entry");
+      $("pgx-empty").classList.toggle("hidden", cat === "frame" || cat === "entry");
       $("pgx-empty-name").textContent = PGX_CATS[cat];
     }
     if (name === "blocked") renderBlockedPage();
