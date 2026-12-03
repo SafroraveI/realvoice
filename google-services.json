@@ -15,6 +15,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1051527775983-15vjui9kbgembuv6qt00gb73j59b4suu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.realvoice.app",
+            "certificate_hash": "482133aa3f3eae459dd6a52420f26eaeacbffe6a"
+          }
+        },
+        {
           "client_id": "1051527775983-9io6pe7il9nu89rml48il88ndu8n5fc2.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
