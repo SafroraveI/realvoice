@@ -39,6 +39,7 @@ jobs:
             fi
           done
           cp *.png www/ 2>/dev/null || true
+          cp *.webp www/ 2>/dev/null || true
           npm install
           npx cap add android
           sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
