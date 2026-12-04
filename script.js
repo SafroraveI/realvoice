@@ -1816,6 +1816,7 @@
     ensureAutoPersonalRoom(uidVal, S.me.name);
     scheduleRenderAll();
     hideSplash();
+    ckAutoOpen();
   }
 
   async function signInWithGoogleApp() {
@@ -1940,6 +1941,7 @@
       attachRealtimeListeners(S.me.id);
       save();
       ensureAutoPersonalRoom(S.me.id, nm);
+      ckAutoOpen();
     }
     scheduleRenderAll(); toast("\u062a\u0645 \u062d\u0641\u0638 \u0628\u064a\u0627\u0646\u0627\u062a\u0643 \u0648\u0625\u0646\u0634\u0627\u0621 \u063a\u0631\u0641\u062a\u0643 \u0628\u0646\u062c\u0627\u062d \u2705");
   }
@@ -2363,6 +2365,7 @@
 
   /* ===== زر الرجوع: يقفل أعلى شاشة مفتوحة، ولا يخرج من التطبيق إلا من الرئيسية (ضغطتين) ===== */
   function handleBack() {
+    if (ckClose(true)) return true;
     var sh = $("sheet"), cup = $("gift-cup-page");
     if (sh && sh.classList.contains("open")) { closeSheet(); return true; }
     var upg = $("up-page"); if (upg && upg.classList.contains("open")) { closeUserProfile(); return true; }
@@ -3081,6 +3084,7 @@
     renderEntranceBag();
     renderEntranceStore();
     renderProfileExtras();
+    ckUpdateBadge();
     renderProfileHero(u);
     $("pf-blocked-count").textContent = (S.blocked || []).length;
     $("pf-admin-btn").classList.toggle("hidden", !u.isAdmin);
@@ -3201,6 +3205,100 @@
       var v = t.getAttribute(attr); setTabs(boxId, attr, v); fn(v);
     });
   }
+
+  /* ===================================================================
+   * 📅 تسجيل الحضور اليومي (7 أيام)
+   * - السيرفر هو المرجع: /dailyCheckinStatus بيرجّع الحالة والمكافآت، و/dailyCheckin بيستلّم مكافأة اليوم.
+   * - بتظهر تلقائياً أول ما المستخدم يدخل (مرة واحدة في اليوم لو قفلها بزرار ✕)، وتتفتح دايماً من حسابي ← تسجيل يومي.
+   * =================================================================== */
+  var CK_SLOTS = [
+    [11.75, 33.98, 23.04, 14.98], [38.98, 33.98, 23.04, 14.98], [66.21, 33.98, 23.04, 14.98],
+    [11.75, 52.14, 23.04, 14.98], [38.98, 52.14, 23.04, 14.98], [66.21, 52.14, 23.04, 14.98],
+    [38.98, 69.72, 23.04, 15.56]
+  ];
+  var CK = { data: null, busy: false, autoFor: "", popDay: 0 };
+  function ckDismissKey() { return "rv_ck_dismiss_" + (S && S.me ? S.me.id : "") + "_" + (CK.data ? CK.data.today : ""); }
+  function ckWasDismissed() { try { return global.localStorage.getItem(ckDismissKey()) === "1"; } catch (e) { return false; } }
+  function ckRememberDismiss() { try { global.localStorage.setItem(ckDismissKey(), "1"); } catch (e) { /* */ } }
+  function ckLoad() {
+    return callEconomyApi("dailyCheckinStatus", {}).then(function (r) { if (r && r.ok) { CK.data = r; ckUpdateBadge(); } return r; });
+  }
+  function ckUpdateBadge() {
+    var b = $("pf-checkin-btn"); if (b) b.classList.toggle("has-dot", !!(CK.data && !CK.data.claimedToday));
+  }
+  function ckCaption(r) {
+    if (r.type === "coins") return "<b>" + esc(fmtCoins(r.amount)) + "</b><small>\u0639\u0645\u0644\u0629</small>";
+    var d = Number(r.days || 0);
+    return "<b>" + (r.type === "frame" ? "\u0625\u0637\u0627\u0631" : "\u062f\u062e\u0648\u0644\u064a\u0629") + "</b><small>" + (d ? d + (d <= 10 ? " \u0623\u064a\u0627\u0645" : " \u064a\u0648\u0645") : "\u062f\u0627\u0626\u0645") + "</small>";
+  }
+  function ckRender() {
+    var d = CK.data, box = $("ck-slots"), btn = $("ck-claim"); if (!d || !box || !btn) return;
+    var rewards = d.rewards || [];
+    box.innerHTML = CK_SLOTS.map(function (pos, i) {
+      var r = rewards[i]; if (!r) return "";
+      var day = i + 1, st = day <= d.streak ? "st-claimed" : (!d.claimedToday && day === d.streak + 1 ? "st-today" : "st-locked");
+      var vis = r.type === "coins" ? '<span class="ck-coin">\ud83e\ude99</span>'
+        : (efOkUrl(r.imageUrl) ? '<img src="' + esc(r.imageUrl) + '" alt="" loading="lazy" draggable="false">' : '<span class="ck-coin">' + (r.type === "frame" ? "\ud83d\udc51" : "\ud83d\ude97") + '</span>');
+      return '<div class="ck-slot ' + st + (CK.popDay === day ? " ck-pop" : "") + '" style="left:' + pos[0] + '%;top:' + pos[1] + '%;width:' + pos[2] + '%;height:' + pos[3] + '%">' +
+        '<span class="ck-day">' + day + '</span><div class="ck-vis">' + vis + '</div><div class="ck-cap">' + ckCaption(r) + '</div><span class="ck-tick">\u2713</span></div>';
+    }).join("");
+    CK.popDay = 0;
+    btn.className = "ck-claim" + (CK.busy ? " busy" : (d.claimedToday ? " done" : " ready"));
+    btn.textContent = CK.busy ? "\u062c\u0627\u0631\u064a \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645..." : (d.claimedToday ? "\u062a\u0645 \u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u064a\u0648\u0645 \u2705" : "");
+    btn.disabled = !!(CK.busy || d.claimedToday);
+  }
+  async function ckOpen(manual) {
+    if (!S || !S.me || UI.isGuest) { if (manual) toast("\u0633\u062c\u0651\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u062d\u0633\u0627\u0628\u0643 \u0644\u0644\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u064a\u0648\u0645\u064a"); return; }
+    var ov = $("checkin-overlay"); if (!ov || ov.classList.contains("open")) return;
+    var r = await ckLoad();
+    if (!r || !r.ok) { if (manual) toast((r && r.error) || "\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u064a\u0648\u0645\u064a"); return; }
+    if (!manual && (CK.data.claimedToday || ckWasDismissed())) return;
+    ckRender();
+    ov.classList.add("open"); ov.setAttribute("aria-hidden", "false");
+    requestAnimationFrame(function () { requestAnimationFrame(function () { ov.classList.add("show"); }); });
+  }
+  function ckClose(remember) {
+    var ov = $("checkin-overlay"); if (!ov || !ov.classList.contains("open")) return false;
+    if (remember && CK.data && !CK.data.claimedToday) ckRememberDismiss();
+    ov.classList.remove("show"); ov.setAttribute("aria-hidden", "true");
+    setTimeout(function () { if (!ov.classList.contains("show")) ov.classList.remove("open"); }, 280);
+    return true;
+  }
+  function ckRewardText(r) {
+    if (!r) return "\u062a\u0645 \u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u2705";
+    if (r.type === "coins") return "\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 " + fmtCoins(r.amount) + " \u0639\u0645\u0644\u0629 \ud83e\ude99";
+    var d = Number(r.days || 0);
+    return "\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 " + (r.type === "frame" ? "\u0625\u0637\u0627\u0631" : "\u062f\u062e\u0648\u0644\u064a\u0629") + " \u00ab" + (r.name || "") + "\u00bb" + (d ? " \u0644\u0645\u062f\u0629 " + d + " \u0623\u064a\u0627\u0645" : "") + " \ud83c\udf81 \u0647\u062a\u0644\u0627\u0642\u064a\u0647\u0627 \u0641\u064a \ud83c\udf92 \u0627\u0644\u062d\u0642\u064a\u0628\u0629";
+  }
+  async function ckClaim() {
+    if (CK.busy || !CK.data || CK.data.claimedToday) return;
+    CK.busy = true; ckRender();
+    var r;
+    try { r = await callEconomyApi("dailyCheckin", {}); } catch (e) { r = null; }
+    CK.busy = false;
+    if (r && r.ok) {
+      CK.data.streak = r.day; CK.data.claimedToday = true; CK.data.nextDay = null; CK.popDay = r.day;
+      if (typeof r.balance === "number" && S && S.me) { S.me.coins = r.balance; saveLocal(); renderTop(); }
+      ckRender(); ckUpdateBadge(); toast(ckRewardText(r.reward));
+      if (UI.page === "profile") renderProfile();
+      return;
+    }
+    if (r && r.code === "ALREADY") { await ckLoad(); ckRender(); toast("\u0627\u0633\u062a\u0644\u0645\u062a \u0645\u0643\u0627\u0641\u0623\u0629 \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629 \u0628\u0627\u0644\u0641\u0639\u0644 \u2014 \u0627\u0631\u062c\u0639 \u0628\u0643\u0631\u0629 \ud83c\udf19"); return; }
+    ckRender(); toast((r && r.error) || "\u062a\u0639\u0630\u0631 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062d\u0636\u0648\u0631");
+  }
+  /* يتنده بعد تسجيل الدخول: يفتح النافذة تلقائياً لو لسه ماستلمش النهارده */
+  function ckAutoOpen() {
+    if (!S || !S.me || !S.me.id || UI.isGuest || CK.autoFor === S.me.id) return;
+    CK.autoFor = S.me.id;
+    setTimeout(function () { ckOpen(false).catch(function () { /* */ }); }, 1800);
+  }
+  function wireCheckin() {
+    on("ck-close", function () { ckClose(true); });
+    on("ck-claim", ckClaim);
+    on("checkin-overlay", function (e) { if (e.target && e.target.id === "checkin-overlay") ckClose(true); });
+    on("pf-checkin-btn", function () { ckOpen(true); });
+  }
+
   function wireUI() {
     var nb = document.querySelectorAll(".navbtn");
     for (var i = 0; i < nb.length; i++) nb[i].addEventListener("click", function () {
@@ -3269,6 +3367,7 @@
     on("fab-create", function () { createRoomSheet(); });
     on("home-create-btn", function () { createRoomSheet(); });
     wireRoomExtras(); wireExtras();
+    wireCheckin();
     /* Back button closes the top screen instead of leaving the app */
     initBackButton();
   }
