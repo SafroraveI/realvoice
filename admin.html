@@ -177,6 +177,11 @@ code{color:#c4b5fd}.mut{color:var(--mut);font-size:12px}
         <div class="row"><select id="en-snd-pick" class="grow"><option value="">— أو اختر من مكتبة الأصوات —</option></select>
           <input id="en-snd-file" type="file" accept="audio/*" class="grow" /><button class="btn ghost sm" id="en-snd-up" type="button">⬆️ رفع الصوت</button></div>
         <div class="row"><label style="width:170px">مدة العرض (ثانية)<input id="en-sec" type="number" min="3" max="10" value="5" /></label></div>
+        <div class="row" style="margin-top:6px"><label class="grow">🎬 شكل ظهور الدخولية<select id="en-mode"><option value="classic">الافتراضي (في المنتصف)</option><option value="full">ملء الشاشة كاملة (بقص)</option><option value="fit">ملء الشاشة (الصورة كاملة بدون قص)</option><option value="side">صغيرة تيجي من الجنب</option></select></label>
+          <label class="grow">جهة الدخول (للصغيرة)<select id="en-side"><option value="right">من اليمين</option><option value="left">من الشمال</option></select></label></div>
+        <div class="row"><label class="grow">حجم الصورة (للصغيرة): <b id="en-size-v">55</b>% من عرض الشاشة<input id="en-size" type="range" min="25" max="90" value="55" /></label>
+          <label class="grow">شفافية الصورة: <b id="en-op-v">100</b>%<input id="en-op" type="range" min="20" max="100" value="100" /></label>
+          <label class="grow">تعتيم الخلفية: <b id="en-dim-v">0</b>% (0 = خلفية شفافة)<input id="en-dim" type="range" min="0" max="100" value="0" /></label></div>
         <div class="row"><button class="btn ghost" id="en-prev" type="button">▶ معاينة</button><button class="btn ok" id="en-add" type="button">➕ حفظ في المكتبة</button></div>
         <div id="en-status" class="mut" style="margin-top:8px"></div>
       </div>
@@ -247,6 +252,11 @@ code{color:#c4b5fd}.mut{color:var(--mut);font-size:12px}
             <label class="grow">مدة العرض (ثانية 3–10)<input id="se-sec" type="number" min="3" max="10" value="5" /></label>
             <label class="grow">الترتيب في المتجر (الأصغر أولاً)<input id="se-order" type="number" value="0" /></label>
           </div>
+        <div class="row" style="margin-top:6px"><label class="grow">🎬 شكل ظهور الدخولية<select id="se-mode"><option value="classic">الافتراضي (في المنتصف)</option><option value="full">ملء الشاشة كاملة (بقص)</option><option value="fit">ملء الشاشة (الصورة كاملة بدون قص)</option><option value="side">صغيرة تيجي من الجنب</option></select></label>
+          <label class="grow">جهة الدخول (للصغيرة)<select id="se-side"><option value="right">من اليمين</option><option value="left">من الشمال</option></select></label></div>
+        <div class="row"><label class="grow">حجم الصورة (للصغيرة): <b id="se-size-v">55</b>% من عرض الشاشة<input id="se-size" type="range" min="25" max="90" value="55" /></label>
+          <label class="grow">شفافية الصورة: <b id="se-op-v">100</b>%<input id="se-op" type="range" min="20" max="100" value="100" /></label>
+          <label class="grow">تعتيم الخلفية: <b id="se-dim-v">0</b>% (0 = خلفية شفافة)<input id="se-dim" type="range" min="0" max="100" value="0" /></label></div>
           <div class="row" style="margin-top:6px"><button class="btn ghost" id="se-prev" type="button">▶ معاينة</button><button class="btn ok" id="se-add" type="button">➕ إضافة للمتجر</button></div>
           <div id="se-status" class="mut" style="margin-top:8px"></div>
         </div>
@@ -590,7 +600,7 @@ function entUi(){
   $("en-grant-ent").innerHTML=opts.join("");
   if(gOld&&[...$("en-grant-ent").options].some(o=>o.value===gOld))$("en-grant-ent").value=gOld;
   const defId=$("en-default").value;
-  $("en-body").innerHTML=ids.map(i=>{const e=cat[i];return '<tr><td><b>'+esc(e.name||"دخولية")+'</b>'+(defId===i?' <span class="pill">افتراضية</span>':'')+(e.forSale===true?' <span class="pill">🛍️ في المتجر</span>':'')+'<div class="mut" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.imageUrl)+'</div></td><td>'+esc(e.durationSec||5)+' ث</td><td>'+(e.soundUrl?'🔊':'—')+'</td><td>'+(e.active===false?'<span class="mut">متوقفة</span>':'مفعّلة')+'</td><td><div class="row"><button class="btn sm" data-en-pv="'+esc(i)+'">▶</button><button class="btn ghost sm" data-en-sale="'+esc(i)+'">'+(e.forSale===true?'إزالة من المتجر':'🛍️ للمتجر')+'</button><button class="btn ghost sm" data-en-tg="'+esc(i)+'">'+(e.active===false?'تفعيل':'إيقاف')+'</button><button class="btn bad sm" data-en-del="'+esc(i)+'">حذف</button></div></td></tr>'}).join("")||'<tr><td colspan="5" class="mut">لا توجد دخوليات مضافة — العربية الأساسية هي اللي شغالة</td></tr>';
+  $("en-body").innerHTML=ids.map(i=>{const e=cat[i];return '<tr><td><b>'+esc(e.name||"دخولية")+'</b>'+(defId===i?' <span class="pill">افتراضية</span>':'')+(e.forSale===true?' <span class="pill">🛍️ في المتجر</span>':'')+'<div class="mut" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.imageUrl)+'</div></td><td>'+esc(e.durationSec||5)+' ث<div class="mut">'+esc(DSP_MODES[e.mode]||DSP_MODES.classic)+'</div></td><td>'+(e.soundUrl?'🔊':'—')+'</td><td>'+(e.active===false?'<span class="mut">متوقفة</span>':'مفعّلة')+'</td><td><div class="row"><button class="btn sm" data-en-pv="'+esc(i)+'">▶</button><button class="btn ghost sm" data-en-disp="'+esc(i)+'">🎛️ العرض</button><button class="btn ghost sm" data-en-sale="'+esc(i)+'">'+(e.forSale===true?'إزالة من المتجر':'🛍️ للمتجر')+'</button><button class="btn ghost sm" data-en-tg="'+esc(i)+'">'+(e.active===false?'تفعيل':'إيقاف')+'</button><button class="btn bad sm" data-en-del="'+esc(i)+'">حذف</button></div></td></tr>'}).join("")||'<tr><td colspan="5" class="mut">لا توجد دخوليات مضافة — العربية الأساسية هي اللي شغالة</td></tr>';
   entActivesRows();
   seRender();
   const gr=entGrants();
@@ -608,16 +618,68 @@ function entSoundPick(){
   sel.innerHTML='<option value="">— أو اختر من مكتبة الأصوات —</option>'+l.map(x=>'<option value="'+esc(x.url)+'">'+esc(x.name)+'</option>').join("");
 }
 $("en-snd-pick").onchange=()=>{if($("en-snd-pick").value)$("en-snd").value=$("en-snd-pick").value};
-function entPreview(imageUrl,soundUrl,sec){
+/* ---- التحكم في شكل ظهور الدخولية: mode / side / size / opacity / bgDim ---- */
+const DSP_MODES={classic:"الافتراضي (في المنتصف)",full:"ملء الشاشة (بقص)",fit:"ملء الشاشة (بدون قص)",side:"صغيرة من الجنب"};
+function dspNorm(d){d=d||{};let mode=DSP_MODES[d.mode]?d.mode:"classic";let op=Number(d.opacity);if(!(op>=20&&op<=100))op=100;let dim=Number(d.bgDim);if(!(dim>=0&&dim<=100))dim=0;let size=Number(d.size);if(!(size>=25&&size<=90))size=55;return{mode,side:d.side==="left"?"left":"right",size,opacity:op,bgDim:dim}}
+function dspRead(pf){return dspNorm({mode:$(pf+"-mode").value,side:$(pf+"-side").value,size:$(pf+"-size").value,opacity:$(pf+"-op").value,bgDim:$(pf+"-dim").value})}
+function dspWrite(pf,d){d=dspNorm(d);$(pf+"-mode").value=d.mode;$(pf+"-side").value=d.side;$(pf+"-size").value=d.size;$(pf+"-op").value=d.opacity;$(pf+"-dim").value=d.bgDim;dspSync(pf)}
+function dspSync(pf){const sd=$(pf+"-side"),sz=$(pf+"-size");const m=$(pf+"-mode").value;sd.disabled=sz.disabled=(m!=="side");$(pf+"-size-v").textContent=sz.value;$(pf+"-op-v").textContent=$(pf+"-op").value;$(pf+"-dim-v").textContent=$(pf+"-dim").value;const dm=$(pf+"-dim");dm.disabled=(m==="classic")}
+["en","se"].forEach(pf=>["mode","side","size","op","dim"].forEach(k=>{const el=$(pf+"-"+k);if(el){el.oninput=()=>dspSync(pf);el.onchange=()=>dspSync(pf)}}));
+dspSync("en");dspSync("se");
+const dspOf=x=>({mode:x&&x.mode,side:x&&x.side,size:x&&x.size,opacity:x&&x.opacity,bgDim:x&&x.bgDim});
+/* معاينة داخل إطار موبايل عشان النسب تطلع زي التطبيق بالظبط */
+function entPreview(imageUrl,soundUrl,sec,disp){
   const old=document.getElementById("en-pv");if(old)old.remove();
+  const d=dspNorm(disp);
   const ov=document.createElement("div");ov.id="en-pv";
-  ov.style.cssText="position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,rgba(46,28,8,.7),rgba(0,0,0,.92));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;cursor:pointer";
-  const im=document.createElement("img");im.style.cssText="width:min(96vw,640px);max-height:55vh;object-fit:contain";im.onerror=()=>{im.replaceWith(Object.assign(document.createElement("div"),{textContent:"⚠️ تعذر تحميل الصورة — تأكد من الرابط",style:"color:#ffd96b;font-weight:800"}))};im.src=imageUrl;
-  const tip=document.createElement("div");tip.textContent="معاينة — اضغط للإغلاق";tip.style.cssText="color:#fff;opacity:.8;font-size:13px";
-  ov.append(im,tip);document.body.appendChild(ov);
+  ov.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer";
+  const ph=document.createElement("div");
+  ph.style.cssText="position:relative;height:min(84vh,760px);aspect-ratio:9/19.5;max-width:94vw;overflow:hidden;border-radius:26px;border:2px solid #3b2f6b;background:linear-gradient(180deg,#1a1038,#0b0720 60%,#150a2e)";
+  /* مقاعد وهمية للمقارنة */
+  const seats=document.createElement("div");seats.style.cssText="position:absolute;left:0;right:0;top:16%;display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;padding:0 12px;opacity:.55";
+  for(let i=0;i<8;i++){const c=document.createElement("div");c.style.cssText="aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#5b3fa8,#2a1a5e);border:2px solid #7c5cd6";seats.appendChild(c)}
+  ph.appendChild(seats);
+  const img=document.createElement("img");
+  img.onerror=()=>{img.replaceWith(Object.assign(document.createElement("div"),{textContent:"⚠️ تعذر تحميل الصورة — تأكد من الرابط",style:"position:absolute;top:40%;width:100%;text-align:center;color:#ffd96b;font-weight:800"}))};
+  img.src=imageUrl;
+  const bg=document.createElement("div");
+  const pill=document.createElement("div");pill.textContent="👤 اسم المستخدم — دخل الغرفة الآن ✨";
+  pill.style.cssText="position:absolute;left:50%;transform:translateX(-50%);bottom:12%;max-width:92%;white-space:nowrap;padding:7px 16px;border-radius:99px;border:1px solid rgba(255,208,96,.85);background:linear-gradient(135deg,rgba(18,12,3,.94),rgba(66,44,10,.94));color:#fff;font-size:12px;font-weight:800";
+  if(d.mode==="classic"){
+    bg.style.cssText="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 46%,rgba(46,28,8,.55),rgba(0,0,0,.9))";
+    img.style.cssText="position:absolute;left:2%;top:50%;transform:translateY(-50%);width:96%;max-height:48%;object-fit:contain;opacity:"+d.opacity/100;
+  }else{
+    bg.style.cssText="position:absolute;inset:0;background:rgba(0,0,0,"+d.bgDim/100+")";
+    if(d.mode==="full"||d.mode==="fit")img.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:"+(d.mode==="full"?"cover":"contain")+";opacity:"+d.opacity/100;
+    else{img.style.cssText="position:absolute;top:30%;"+(d.side==="left"?"left":"right")+":2%;width:"+d.size+"%;max-height:36%;object-fit:contain;opacity:"+d.opacity/100;
+      pill.style.cssText+=";transform:none;left:auto;right:auto;bottom:auto;top:calc(30% + "+Math.round(d.size*0.6)+"%);"+(d.side==="left"?"left":"right")+":2%;font-size:11px;padding:5px 12px"}
+  }
+  ph.append(bg,img,pill);
+  const tip=document.createElement("div");tip.textContent="معاينة ("+DSP_MODES[d.mode]+") — اضغط للإغلاق";tip.style.cssText="color:#fff;opacity:.8;font-size:13px";
+  ov.append(ph,tip);document.body.appendChild(ov);
   let au=null;if(soundUrl){try{au=new Audio(soundUrl);au.volume=.85;const p=au.play();if(p&&p.catch)p.catch(()=>toast("تعذر تشغيل الصوت — تأكد من الرابط"))}catch(e){}}
   const close=()=>{clearTimeout(t);try{if(au)au.pause()}catch(e){}ov.remove()};
-  const t=setTimeout(close,Math.max(3,Math.min(10,Number(sec)||5))*1000);ov.onclick=close;
+  const t=setTimeout(close,Math.max(3,Math.min(10,Number(sec)||5))*1000+1500);ov.onclick=close;
+}
+/* نافذة تعديل شكل العرض لدخولية موجودة (مكتبة أو متجر) */
+function dspEditor(id){
+  const x=entCat()[id];if(!x)return;
+  const old=document.getElementById("dsp-ed");if(old)old.remove();
+  const ov=document.createElement("div");ov.id="dsp-ed";ov.style.cssText="position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:14px";
+  ov.innerHTML='<div class="card" style="max-width:560px;width:100%;max-height:92vh;overflow:auto"><h3>🎛️ شكل ظهور «'+esc(x.name||"دخولية")+'»</h3>'+
+  '<div class="row"><label class="grow">شكل ظهور الدخولية<select id="dd-mode">'+Object.keys(DSP_MODES).map(k=>'<option value="'+k+'">'+DSP_MODES[k]+'</option>').join("")+'</select></label>'+
+  '<label class="grow">جهة الدخول (للصغيرة)<select id="dd-side"><option value="right">من اليمين</option><option value="left">من الشمال</option></select></label></div>'+
+  '<div class="row"><label class="grow">حجم الصورة (للصغيرة): <b id="dd-size-v"></b>%<input id="dd-size" type="range" min="25" max="90" /></label>'+
+  '<label class="grow">شفافية الصورة: <b id="dd-op-v"></b>%<input id="dd-op" type="range" min="20" max="100" /></label>'+
+  '<label class="grow">تعتيم الخلفية: <b id="dd-dim-v"></b>% (0 = شفافة)<input id="dd-dim" type="range" min="0" max="100" /></label></div>'+
+  '<div class="row" style="margin-top:8px"><button class="btn ghost" id="dd-pv" type="button">▶ معاينة</button><button class="btn ok" id="dd-save" type="button">💾 حفظ</button><button class="btn ghost" id="dd-x" type="button">إغلاق</button></div>'+
+  '<div class="mut" style="margin-top:6px">التعديل بيسري فوراً على كل المستخدمين (حتى اللي اشتروها أو اتهدت لهم).</div></div>';
+  document.body.appendChild(ov);
+  dspWrite("dd",dspOf(x));
+  ["mode","side","size","op","dim"].forEach(k=>{$("dd-"+k).oninput=$("dd-"+k).onchange=()=>dspSync("dd")});
+  $("dd-x").onclick=()=>ov.remove();
+  $("dd-pv").onclick=()=>entPreview(x.imageUrl,x.soundUrl,x.durationSec,dspRead("dd"));
+  $("dd-save").onclick=()=>run(async()=>{const d=dspRead("dd");await db.ref("app_settings/entrances/"+id).update(d);await audit({action:"entranceDisplay",note:(x.name||id)+" — "+d.mode+" / شفافية "+d.opacity+" / تعتيم "+d.bgDim});ov.remove();toast("تم حفظ شكل العرض ✅")});
 }
 async function cldUpload(file,cEl,pEl){
   const cloud=(cEl||$("en-cloud")).value.trim(),preset=(pEl||$("en-preset")).value.trim();
@@ -644,15 +706,15 @@ function entForm(){
   if(!name){toast("اكتب اسم الدخولية");return null}
   if(!EN_IMG_RE.test(imageUrl)){toast("رابط الصورة لازم https وينتهي بـ GIF أو PNG أو WEBP");return null}
   if(soundUrl&&!EN_SND_RE.test(soundUrl)){toast("رابط الصوت لازم https وينتهي بـ mp3 أو wav أو ogg");return null}
-  return {name,imageUrl,soundUrl,durationSec:sec};
+  return Object.assign({name,imageUrl,soundUrl,durationSec:sec},dspRead("en"));
 }
-$("en-prev").onclick=()=>{const imageUrl=$("en-img").value.trim();if(!EN_IMG_RE.test(imageUrl))return toast("اكتب رابط صورة صحيح أولاً");entPreview(imageUrl,$("en-snd").value.trim(),$("en-sec").value)};
+$("en-prev").onclick=()=>{const imageUrl=$("en-img").value.trim();if(!EN_IMG_RE.test(imageUrl))return toast("اكتب رابط صورة صحيح أولاً");entPreview(imageUrl,$("en-snd").value.trim(),$("en-sec").value,dspRead("en"))};
 $("en-add").onclick=()=>run(async()=>{
   const f=entForm();if(!f)return;
   const id=db.ref("app_settings/entrances").push().key;
   await db.ref("app_settings/entrances/"+id).set(Object.assign({id,active:true,createdAt:Date.now()},f));
   await audit({action:"addEntrance",note:f.name});
-  ["en-name","en-img","en-snd"].forEach(i=>$(i).value="");$("en-snd-pick").value="";$("en-status").textContent="✅ تم الحفظ في المكتبة";toast("تمت إضافة الدخولية");
+  ["en-name","en-img","en-snd"].forEach(i=>$(i).value="");$("en-snd-pick").value="";dspWrite("en",{});$("en-status").textContent="✅ تم الحفظ في المكتبة";toast("تمت إضافة الدخولية");
 });
 $("en-default-save").onclick=()=>run(async()=>{
   const v=$("en-default").value;
@@ -684,7 +746,8 @@ $("en-body").onclick=e=>{
     const pr=prompt("سعر الدخولية (عملات):",x.price||5000);if(pr===null)return;const price=Math.floor(Number(pr));if(!(price>=0))return toast("سعر غير صحيح");
     const dy=prompt("مدة الملكية بالأيام (0 = دائمة):",x.days==null?30:x.days);if(dy===null)return;const days=Math.max(0,Math.floor(Number(dy)||0));
     return run(async()=>{await db.ref("app_settings/entrances/"+id).update({forSale:true,price,days});await audit({action:"addStoreEntrance",note:(x.name||id)+" — "+price});toast("اتضافت للمتجر 🛍️")})}
-  if(pv){const x=entCat()[pv.dataset.enPv];if(x)entPreview(x.imageUrl,x.soundUrl,x.durationSec);return}
+  if(pv){const x=entCat()[pv.dataset.enPv];if(x)entPreview(x.imageUrl,x.soundUrl,x.durationSec,dspOf(x));return}
+  const ds=e.target.closest("[data-en-disp]");if(ds){dspEditor(ds.dataset.enDisp);return}
   if(tg)return run(async()=>{const id=tg.dataset.enTg;await db.ref("app_settings/entrances/"+id+"/active").set((entCat()[id]||{}).active===false);toast("تم التحديث")});
   if(dl){const id=dl.dataset.enDel;if(!confirm("حذف الدخولية من المكتبة؟ (اللي اتهدت له هيرجع للافتراضية)"))return;
     run(async()=>{await db.ref("app_settings/entrances/"+id).remove();if(SET.defaultEntrance===id)await db.ref("app_settings").update({defaultEntrance:"builtin"});await audit({action:"deleteEntrance",note:id});toast("تم الحذف")})}
@@ -729,15 +792,15 @@ function seForm(){
   if(!EN_IMG_RE.test(imageUrl)){toast("رابط الصورة لازم https وينتهي بـ GIF أو PNG أو WEBP");return null}
   if(soundUrl&&!EN_SND_RE.test(soundUrl)){toast("رابط الصوت لازم https وينتهي بـ mp3 أو wav أو ogg");return null}
   if(!(price>=0)){toast("السعر غير صحيح");return null}
-  return {name,imageUrl,soundUrl,durationSec:sec,price,days,order};
+  return Object.assign({name,imageUrl,soundUrl,durationSec:sec,price,days,order},dspRead("se"));
 }
-$("se-prev").onclick=()=>{const u=$("se-img").value.trim();if(!EN_IMG_RE.test(u))return toast("اكتب رابط صورة صحيح أولاً");entPreview(u,$("se-snd").value.trim(),$("se-sec").value)};
+$("se-prev").onclick=()=>{const u=$("se-img").value.trim();if(!EN_IMG_RE.test(u))return toast("اكتب رابط صورة صحيح أولاً");entPreview(u,$("se-snd").value.trim(),$("se-sec").value,dspRead("se"))};
 $("se-add").onclick=()=>run(async()=>{
   const f=seForm();if(!f)return;
   const id=db.ref("app_settings/entrances").push().key;
   await db.ref("app_settings/entrances/"+id).set(Object.assign({id,forSale:true,active:true,createdAt:Date.now()},f));
   await audit({action:"addStoreEntrance",note:f.name+" — "+f.price});
-  ["se-name","se-img","se-snd"].forEach(i=>$(i).value="");$("se-snd-pick").value="";$("se-status").textContent="✅ اتضافت للمتجر";toast("تمت إضافة الدخولية للمتجر 🛍️");
+  ["se-name","se-img","se-snd"].forEach(i=>$(i).value="");$("se-snd-pick").value="";dspWrite("se",{});$("se-status").textContent="✅ اتضافت للمتجر";toast("تمت إضافة الدخولية للمتجر 🛍️");
 });
 function seRender(){
   const tb=$("se-body");if(!tb)return;
@@ -745,11 +808,12 @@ function seRender(){
   const rows=Object.keys(cat).map(id=>Object.assign({id},cat[id])).filter(e=>e&&e.forSale===true).sort((a,b)=>(Number(a.order||0)-Number(b.order||0))||((b.createdAt||0)-(a.createdAt||0)));
   stStats("st-stats-entry",rows);
   tb.innerHTML=rows.map(e=>'<tr><td><img class="st-pv" src="'+esc(e.imageUrl)+'" alt=""></td><td><b>'+esc(e.name||"دخولية")+'</b></td><td>'+num(e.price)+'</td><td>'+(Number(e.days)?esc(e.days)+" يوم":"دائمة")+'</td><td>'+esc(e.durationSec||5)+' ث</td><td>'+(e.soundUrl?"🔊":"—")+'</td><td>'+(e.active===false?'<span class="pill off">⏸️ مخفية</span>':'<span class="pill">✅ معروضة</span>')+'</td><td><div class="row">'+
-    '<button class="btn sm" data-se-pv="'+esc(e.id)+'">▶</button><button class="btn ghost sm" data-se-price="'+esc(e.id)+'">السعر</button><button class="btn ghost sm" data-se-days="'+esc(e.id)+'">المدة</button><button class="btn ghost sm" data-se-tog="'+esc(e.id)+'">'+(e.active===false?"إظهار":"إخفاء")+'</button><button class="btn bad sm" data-se-rm="'+esc(e.id)+'">إزالة</button></div></td></tr>').join("")||'<tr><td colspan="8" class="mut">المتجر فاضي — أضف أول دخولية من الأعلى</td></tr>';
+    '<button class="btn sm" data-se-pv="'+esc(e.id)+'">▶</button><button class="btn ghost sm" data-se-disp="'+esc(e.id)+'">🎛️ العرض</button><button class="btn ghost sm" data-se-price="'+esc(e.id)+'">السعر</button><button class="btn ghost sm" data-se-days="'+esc(e.id)+'">المدة</button><button class="btn ghost sm" data-se-tog="'+esc(e.id)+'">'+(e.active===false?"إظهار":"إخفاء")+'</button><button class="btn bad sm" data-se-rm="'+esc(e.id)+'">إزالة</button></div></td></tr>').join("")||'<tr><td colspan="8" class="mut">المتجر فاضي — أضف أول دخولية من الأعلى</td></tr>';
 }
 $("se-body").onclick=e=>{
   const pv=e.target.closest("[data-se-pv]"),pr=e.target.closest("[data-se-price]"),dy=e.target.closest("[data-se-days]"),tg=e.target.closest("[data-se-tog]"),rm=e.target.closest("[data-se-rm]");
-  if(pv){const x=entCat()[pv.dataset.sePv];if(x)entPreview(x.imageUrl,x.soundUrl,x.durationSec);return}
+  if(pv){const x=entCat()[pv.dataset.sePv];if(x)entPreview(x.imageUrl,x.soundUrl,x.durationSec,dspOf(x));return}
+  const ds=e.target.closest("[data-se-disp]");if(ds){dspEditor(ds.dataset.seDisp);return}
   run(async()=>{
     if(pr){const id=pr.dataset.sePrice,v=prompt("السعر الجديد (عملات):",(entCat()[id]||{}).price);if(v===null)return;const n=Math.floor(Number(v));if(!(n>=0))return toast("سعر غير صحيح");await db.ref("app_settings/entrances/"+id+"/price").set(n);await audit({action:"storeEntrancePrice",note:id+" → "+n});toast("تم تعديل السعر")}
     if(dy){const id=dy.dataset.seDays,v=prompt("مدة الملكية بالأيام (0 = دائمة):",(entCat()[id]||{}).days||0);if(v===null)return;const n=Math.max(0,Math.floor(Number(v)||0));await db.ref("app_settings/entrances/"+id+"/days").set(n);await audit({action:"storeEntranceDays",note:id+" → "+n});toast("تم تعديل المدة")}
