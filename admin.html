@@ -958,7 +958,7 @@ async function rbDecide(id,approve,reason){
       if(!image)throw new Error("صورة الطلب مفقودة");
       await rbLive(rq.roomId,image,rq.days||15,{price:rq.price||0,source:"upload",approvedBy:auth.currentUser.uid});
     }else{
-      const main=Number(rq.heldMain)||0,bonus=Number(rq.heldBonus)||0;
+      const cap=Math.max(0,Number(rq.price)||0);let main=Math.min(Math.max(0,Number(rq.heldMain)||0),cap);const bonus=Math.min(Math.max(0,Number(rq.heldBonus)||0),cap-main);
       if(main+bonus>0)await db.ref("economy/wallets/"+rq.uid).transaction(w=>{
         const o=(w&&typeof w==="object")?w:{balance:Number(w||0)};
         const n=Object.assign({},o,{balance:Math.max(0,Number(o.balance!=null?o.balance:(o.coins||0))||0)+main,senderBonusBalance:Math.max(0,Number(o.senderBonusBalance||0)||0)+bonus});delete n.coins;return n});
