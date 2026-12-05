@@ -381,7 +381,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=n=>Number(n||0).toLocaleString("en-US");
 let TH={},P={},W={},R={},G={},B=[],RP={},SET={},editId=null,FR={},SN={};
-function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",3200)}
+function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",5000)}
 const audit=e=>db.ref("adminAuditLogs").push(Object.assign({adminUid:auth.currentUser.uid,createdAt:Date.now()},e));
 async function run(fn){try{await fn()}catch(e){toast("تعذر التنفيذ — تحقق من قواعد Firebase")}}
 
@@ -943,12 +943,21 @@ async function rbFindRoom(input){
   }
   return null;
 }
+/* نافذة تأكيد داخل الصفحة (confirm/prompt الأصلية ممكن المتصفح يقفلها فيبان إن الزرار مش شغال) */
+function rbAsk(msg,withInput){return new Promise(res=>{
+  const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px";
+  o.innerHTML='<div style="background:#1b1a33;border:1px solid #3d3b6b;border-radius:16px;padding:18px;max-width:380px;width:100%;color:#fff;direction:rtl"><div style="font-weight:800;margin-bottom:12px;line-height:1.7"></div>'+(withInput?'<input id="rb-ask-in" type="text" placeholder="اكتب هنا (اختياري)" style="width:100%;margin-bottom:12px">':'')+'<div style="display:flex;gap:8px"><button class="btn ok" style="flex:1" data-y>تأكيد</button><button class="btn ghost" style="flex:1" data-n>إلغاء</button></div></div>';
+  o.querySelector("div div").textContent=msg;document.body.appendChild(o);
+  const done=v=>{o.remove();res(v)};
+  o.querySelector("[data-y]").onclick=()=>done(withInput?(o.querySelector("#rb-ask-in").value||""):true);
+  o.querySelector("[data-n]").onclick=()=>done(null);
+})}
 async function rbDecide(id,approve,reason){
   const snap=(await db.ref("roomBgRequests/"+id).once("value")).val();
   if(!snap||snap.status!=="pending")throw new Error("الطلب اتحسم قبل كده");
   let rq=null;
   const tx=await db.ref("roomBgRequests/"+id).transaction(cur=>{
-    if(!cur||cur.status!=="pending")return;rq=cur;
+    if(cur===null)return null;/* أول استدعاء من الكاش — Firebase يعيد بالقيمة الحقيقية */if(cur.status!=="pending"){rq=null;return;}rq=cur;
     return Object.assign({},cur,{status:approve?"approved":"rejected",decidedBy:auth.currentUser.uid,decidedAt:Date.now(),reason:approve?"":(reason||"")});
   });
   if(!tx.committed||!rq)throw new Error("الطلب اتحسم قبل كده");
@@ -974,9 +983,20 @@ $("rb-body").onclick=async e=>{
   const v=e.target.closest("[data-rb-view]"),ok=e.target.closest("[data-rb-ok]"),no=e.target.closest("[data-rb-no]");
   try{
     if(v){const img=(await db.ref("roomBgShots/"+v.dataset.rbView).once("value")).val();if(!img)return toast("مفيش صورة");return rbShow(img)}
-    if(ok){if(!confirm("الموافقة على الصورة؟ هتظهر فوراً لكل اللي في الغرفة."))return;ok.disabled=true;await rbDecide(ok.dataset.rbOk,true);toast("تمت الموافقة ✅");rbLoad()}
-    if(no){const r=prompt("سبب الرفض (اختياري):");if(r===null)return;no.disabled=true;await rbDecide(no.dataset.rbNo,false,r);toast("تم الرفض ورجوع العملات");rbLoad()}
-  }catch(err){toast("تعذر التنفيذ: "+(err.message||err.code))}
+    if(ok){
+      if(!await rbAsk("الموافقة على الصورة؟ هتظهر فوراً لكل اللي في الغرفة."))return;
+      ok.disabled=true;toast("جاري التنفيذ...");
+      const id=ok.dataset.rbOk,rq=(RBG_ADM.requests||[]).find(x=>x.id===id)||{};
+      await rbDecide(id,true);
+      const chk=(await db.ref("roomBackgrounds/"+rq.roomId).once("value")).val();
+      toast(chk&&chk.image?"✅ تمت الموافقة والخلفية اتفعّلت في الغرفة":"⚠️ اتسجلت الموافقة لكن الخلفية ما اتكتبتش — راجع قواعد Firebase");
+      rbLoad();
+    }
+    if(no){
+      const r=await rbAsk("رفض الصورة؟ العملات هترجع للمستخدم.",true);if(r===null)return;
+      no.disabled=true;toast("جاري التنفيذ...");await rbDecide(no.dataset.rbNo,false,r);toast("تم الرفض ورجوع العملات");rbLoad();
+    }
+  }catch(err){toast("❌ تعذر التنفيذ: "+(err.message||err.code));rbLoad()}
 };
 $("rb-set").onclick=async()=>{try{
   const room=await rbFindRoom($("rb-room").value);if(!room)return toast("مفيش غرفة بالـ ID ده");
@@ -986,7 +1006,7 @@ $("rb-set").onclick=async()=>{try{
   toast("تم تغيير خلفية «"+(room.name||room.id)+"» ✅");$("rb-file").value="";
 }catch(e){toast("تعذر التنفيذ: "+(e.message||e.code))}};
 $("rb-clear").onclick=async()=>{try{
-  const room=await rbFindRoom($("rb-room").value);if(!room)return toast("مفيش غرفة بالـ ID ده");if(!confirm("مسح خلفية الغرفة؟"))return;
+  const room=await rbFindRoom($("rb-room").value);if(!room)return toast("مفيش غرفة بالـ ID ده");if(!await rbAsk("مسح خلفية الغرفة؟"))return;
   await db.ref("roomBackgrounds/"+room.id).remove();toast("تم مسح الخلفية من «"+(room.name||"الغرفة")+"»");
 }catch(e){toast("تعذر التنفيذ: "+(e.message||e.code))}};
 $("rbc-add").onclick=async()=>{try{
@@ -998,7 +1018,7 @@ $("rbc-body").onclick=async e=>{
   const tg=e.target.closest("[data-rbc-tg]"),del=e.target.closest("[data-rbc-del]");
   try{
     if(tg){const c=(RBG_ADM.catalog||[]).find(x=>x.id===tg.dataset.rbcTg);await db.ref("roomBackgroundCatalog/"+tg.dataset.rbcTg+"/active").set(!!(c&&c.active===false));rbLoad()}
-    if(del){if(!confirm("حذف الخلفية من المعرض؟"))return;await db.ref("roomBackgroundCatalog/"+del.dataset.rbcDel).remove();rbLoad()}
+    if(del){if(!await rbAsk("حذف الخلفية من المعرض؟"))return;await db.ref("roomBackgroundCatalog/"+del.dataset.rbcDel).remove();rbLoad()}
   }catch(err){toast("تعذر التنفيذ: "+(err.message||err.code))}
 };
 const TP_LABEL={pending:"⏳ قيد المراجعة",approved:"✅ تم الشحن",rejected:"❌ مرفوض"};
