@@ -3239,12 +3239,13 @@
       var day = i + 1, st = day <= d.streak ? "st-claimed" : (!d.claimedToday && day === d.streak + 1 ? "st-today" : "st-locked");
       var vis = r.type === "coins" ? '<span class="ck-coin">\ud83e\ude99</span>'
         : (efOkUrl(r.imageUrl) ? '<img src="' + esc(r.imageUrl) + '" alt="" loading="lazy" draggable="false">' : '<span class="ck-coin">' + (r.type === "frame" ? "\ud83d\udc51" : "\ud83d\ude97") + '</span>');
-      return '<div class="ck-slot ' + st + (CK.popDay === day ? " ck-pop" : "") + '" style="left:' + pos[0] + '%;top:' + pos[1] + '%;width:' + pos[2] + '%;height:' + pos[3] + '%">' +
+      return '<div class="ck-slot ' + st + (CK.popDay === day ? " ck-pop" : "") + '">' +
         '<span class="ck-day">' + day + '</span><div class="ck-vis">' + vis + '</div><div class="ck-cap">' + ckCaption(r) + '</div><span class="ck-tick">\u2713</span></div>';
     }).join("");
+    var sub = $("ck-sub"); if (sub) sub.textContent = d.claimedToday ? "\u0627\u0631\u062c\u0639 \u0628\u0643\u0631\u0629 \u0644\u0645\u0643\u0627\u0641\u0623\u0629 \u0627\u0644\u064a\u0648\u0645 " + Math.min(7, d.streak + 1) : "\u0627\u0633\u062a\u0644\u0645 \u0645\u0643\u0627\u0641\u0623\u0629 \u0627\u0644\u064a\u0648\u0645 " + (d.streak + 1) + " \u0645\u0646 7";
     CK.popDay = 0;
     btn.className = "ck-claim" + (CK.busy ? " busy" : (d.claimedToday ? " done" : " ready"));
-    btn.textContent = CK.busy ? "\u062c\u0627\u0631\u064a \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645..." : (d.claimedToday ? "\u062a\u0645 \u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u064a\u0648\u0645 \u2705" : "");
+    btn.textContent = CK.busy ? "\u062c\u0627\u0631\u064a \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645..." : (d.claimedToday ? "\u062a\u0645 \u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u064a\u0648\u0645 \u2705" : "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062d\u0636\u0648\u0631 \ud83c\udf81");
     btn.disabled = !!(CK.busy || d.claimedToday);
   }
   async function ckOpen(manual) {
