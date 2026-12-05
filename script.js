@@ -3293,11 +3293,61 @@
     var d = Number(r.days || 0);
     return "\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 " + (r.type === "frame" ? "\u0625\u0637\u0627\u0631" : "\u062f\u062e\u0648\u0644\u064a\u0629") + " \u00ab" + (r.name || "") + "\u00bb" + (d ? " \u0644\u0645\u062f\u0629 " + d + " \u0623\u064a\u0627\u0645" : "") + " \ud83c\udf81 \u0647\u062a\u0644\u0627\u0642\u064a\u0647\u0627 \u0641\u064a \ud83c\udf92 \u0627\u0644\u062d\u0642\u064a\u0628\u0629";
   }
+  /* ===== بديل مباشر على Firebase: بيشتغل لو سيرفر Railway رجّع خطأ 5xx أو مفيش اتصال ===== */
+  function ckDayKey(ms) { try { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Africa/Cairo" }); } catch (e) { return new Date(ms).toISOString().slice(0, 10); } }
+  function ckPrevKey(k) { var d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
+  async function ckClaimDirect() {
+    var u = cloud && cloud.auth && cloud.auth.currentUser; if (!u || !cloud.db) return { ok: false, error: "Firebase غير متصل" };
+    var uid = u.uid, today = ckDayKey(Date.now()), rewards = (CK.data && CK.data.rewards) || [];
+    var ref = cloud.db.ref("users/" + uid + "/dailyCheckin"), claimed = false, prev = null, day = 0;
+    var tx = await ref.transaction(function (cur) {
+      claimed = false; prev = cur; day = 0;
+      var st = (cur && typeof cur === "object") ? cur : {}, last = String(st.lastDay || ""), streak = Math.min(7, Math.max(0, Math.floor(Number(st.streak) || 0)));
+      if (last === today) return;
+      if (!(last === ckPrevKey(today) && streak < 7)) streak = 0;
+      day = streak + 1; claimed = true;
+      return { streak: day, lastDay: today, lastAt: Date.now(), total: (Number(cur && cur.total) || 0) + 1 };
+    });
+    if (!tx.committed || !claimed) return { ok: false, code: "ALREADY", error: "استلمت مكافأة النهارده بالفعل" };
+    var reward = rewards[day - 1];
+    try {
+      if (!reward) throw new Error("no reward");
+      var balance;
+      if (reward.type === "coins") {
+        var wr = await cloud.db.ref("economy/wallets/" + uid).transaction(function (w) {
+          var o = (w && typeof w === "object") ? w : { balance: Number(w || 0) };
+          var b = Math.max(0, Number(o.balance != null ? o.balance : (o.coins || 0)) || 0);
+          var n = Object.assign({}, o, { balance: b + Number(reward.amount || 0) }); delete n.coins; return n;
+        });
+        if (!wr.committed) throw new Error("wallet");
+        balance = Number((wr.snapshot.val() || {}).balance) || 0;
+      } else {
+        var col = reward.type === "frame" ? "profileFrames" : "entrances";
+        var id = String(reward.id || ("daily_" + reward.type + "_d" + day)).replace(/[.#$\[\]\/]/g, "_");
+        var gref = cloud.db.ref("users/" + uid + "/" + col + "/" + id), old = (await gref.once("value")).val(), now = Date.now(), add = Number(reward.days || 0) * 86400000, exp = 0;
+        if (add) { var oe = old && Number(old.expiresAt) > now ? Number(old.expiresAt) : now; exp = oe + add; }
+        var g = { id: id, name: String(reward.name || ""), imageUrl: String(reward.imageUrl || ""), expiresAt: exp, grantedAt: now, source: "daily_checkin", price: 0 };
+        if (reward.type === "entrance") { g.soundUrl = String(reward.soundUrl || ""); g.durationSec = 5; }
+        await gref.set(g);
+      }
+      var logRow = { day: day, type: reward.type, name: reward.name || null, days: reward.days || null, amount: reward.amount || null, imageUrl: reward.imageUrl || null, t: Date.now() };
+      Object.keys(logRow).forEach(function (k) { if (logRow[k] == null) delete logRow[k]; });
+      try { cloud.db.ref("checkinLogs/" + uid).push(logRow).catch(function () { /* */ }); } catch (e) { /* */ }
+      return { ok: true, day: day, reward: reward, balance: balance, streak: day, claimedToday: true, nextDay: null, direct: true };
+    } catch (err) {
+      try { await ref.set(prev == null ? null : prev); } catch (e2) { /* */ }
+      try { console.error("[checkin direct]", err); } catch (e3) { /* */ }
+      return { ok: false, error: "تعذر منح المكافأة (Firebase): " + String((err && (err.code || err.message)) || err) };
+    }
+  }
   async function ckClaim() {
     if (CK.busy || !CK.data || CK.data.claimedToday) return;
     CK.busy = true; ckRender();
     var r;
     try { r = await callEconomyApi("dailyCheckin", {}); } catch (e) { r = null; }
+    if (!(r && r.ok) && !(r && r.code === "ALREADY") && (!r || r.network || /HTTP 5\d\d/.test(String(r.error || "")))) {
+      try { r = await ckClaimDirect(); } catch (e) { r = { ok: false, error: "تعذر تسجيل الحضور" }; }
+    }
     CK.busy = false;
     if (r && r.ok) {
       CK.data.streak = r.day; CK.data.claimedToday = true; CK.data.nextDay = null; CK.popDay = r.day;
