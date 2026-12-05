@@ -46,14 +46,11 @@
 
   var GIFT_COIN_PRICES = { heart: 10, rose: 25, crown: 150, car: 300, rocket: 500, diamond: 800, vip: 1500, castle: 3000 };
   var DEFAULT_GIFTS = [];
-  /* تنسيق العملات: 1500 -> 1.5k ، 10000 -> 10k ، 1000000 -> 1m */
+  /* تنسيق العملات: أرقام كاملة */
   function fmtCoins(n) {
-    n = Number(n) || 0; var a = Math.abs(n), sign = n < 0 ? "-" : "";
-    function t(x) { return String(Math.floor(x * 10) / 10); }
-    if (a >= 1e9) return sign + t(a / 1e9) + "b";
-    if (a >= 1e6) return sign + t(a / 1e6) + "m";
-    if (a >= 1e3) return sign + t(a / 1e3) + "k";
-    return sign + String(Math.floor(a));
+    /* أرقام كاملة بدون اختصار (1000 تفضل 1000 مش 1k) */
+    n = Number(n) || 0; var sign = n < 0 ? "-" : "";
+    return sign + String(Math.floor(Math.abs(n)));
   }
 
   /* \u0643\u062a\u0627\u0644\u0648\u062c \u0647\u062f\u0627\u064a\u0627 \u0627\u0644\u062d\u0638 \u0627\u0644\u0640 10 \u0627\u0644\u062b\u0627\u0628\u062a\u0629 \u0628\u0627\u0644\u062a\u0631\u062a\u064a\u0628 \u0627\u0644\u0645\u0639\u062a\u0645\u062f \u0648\u0623\u0635\u0648\u0644 SVG \u0645\u062d\u0644\u064a\u0629 \u0642\u0627\u0628\u0644\u0629 \u0644\u0644\u0627\u0633\u062a\u0628\u062f\u0627\u0644 */
@@ -3145,7 +3142,16 @@
       var id = m.uid || m.from, u = id ? resolveLiveUser(id) : null;
       if (id && isBlockedEitherWay(id)) return "";
       var body2 = m.img ? '<br><img class="rv-msg-img" src="' + esc(m.img) + '" alt="">' : (m.type === "sticker" ? '<span class="rv-sticker">' + esc(m.text || "") + "</span>" : esc(m.text || ""));
-      return '<div class="room-msg' + (m.type === "gift" ? " gift" : "") + '"><b>' + (u ? esc(u.name) : "") + "</b> " + body2 + "</div>";
+      if (!u) return '<div class="room-msg sys">' + body2 + "</div>";
+      var lvl = Math.max(1, Number(u.level) || computeLevelFromXp(Number(u.xp) || 0) || 1), vipN = getEffectiveVip(u);
+      var lvlCls = lvl >= 60 ? "lv-high" : (lvl >= 30 ? "lv-mid" : (lvl >= 10 ? "lv-low" : "lv-new"));
+      var av = u.photo ? '<img src="' + esc(u.photo) + '" alt="" loading="lazy" onerror="this.style.display=\'none\';">' : '<span>' + esc(initials(u.name)) + '</span>';
+      return '<div class="room-msg rv-chatrow' + (m.type === "gift" ? " gift" : "") + '" data-uid="' + esc(id) + '">' +
+        '<div class="rv-ch-av">' + av + '</div>' +
+        '<div class="rv-ch-main"><div class="rv-ch-head"><span class="rv-ch-name">' + esc(u.name) + '</span>' +
+        '<span class="rv-lvl ' + lvlCls + '" title="\u0627\u0644\u0645\u0633\u062a\u0648\u0649 ' + lvl + '">Lv.' + lvl + '</span>' +
+        (vipN > 0 ? '<span class="rv-vipb">VIP' + vipN + '</span>' : '') + '</div>' +
+        '<div class="rv-ch-body">' + body2 + '</div></div></div>';
     }).join("");
     if (tab === "gifts" && !body) body = '<div class="rv-card rv-row">\ud83c\udf81 \u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0643\u0627\u0641\u0622\u062a \u0628\u0639\u062f</div>';
     box.innerHTML = head + body;
@@ -3486,10 +3492,81 @@
     updateOverlayLock(); renderFloatingOrb(); renderRoom();
   }
 
+  /* ===== 🌄 خلفية الغرفة (7000 عملة / 15 يوم — للمالك فقط) ===== */
+  var RBG = { roomId: "", data: null, timer: null };
+  function rbgApply() {
+    var layer = $("room-bg-layer"); if (!layer) return;
+    clearTimeout(RBG.timer);
+    var d = RBG.data, ok = !!(d && d.image && Number(d.expiresAt) > Date.now());
+    if (ok) {
+      layer.style.backgroundImage = 'url("' + String(d.image).replace(/"/g, "") + '")';
+      layer.classList.add("on");
+      var left = Number(d.expiresAt) - Date.now();
+      RBG.timer = setTimeout(rbgApply, Math.min(left + 500, 2147000000));
+    } else { layer.classList.remove("on"); layer.style.backgroundImage = ""; }
+  }
+  function rbgWatch(roomId) {
+    offDb("roomBg"); RBG.roomId = roomId || ""; RBG.data = null; rbgApply();
+    if (!roomId || !cloud.on || !cloud.db) return;
+    onDb("roomBg", cloud.db.ref("roomBackgrounds/" + roomId), "value", function (snap) { RBG.data = snap.val(); rbgApply(); }, function () { /* */ });
+  }
+  async function rbgUpload(file) {
+    var r = getRoom(UI.roomId); if (!r || !file) return;
+    if (r.owner !== S.me.id) { toast("خلفية الغرفة لمالك الغرفة فقط"); return; }
+    if (!global.confirm("رفع صورة خاصة للغرفة بـ " + (RBG.uploadPrice != null ? RBG.uploadPrice : 7000) + " عملة. الصورة بتتراجع من الإدارة قبل ما تظهر، ولو اترفضت العملات بترجعلك. تكمل؟")) return;
+    try {
+      toast("جاري رفع الصورة...");
+      var data = await readImageFileAsDataUrl(file, 1080, 0.8);
+      if (data.length > 800000) data = await readImageFileAsDataUrl(file, 900, 0.65);
+      var res = await callEconomyApi("buyRoomBackground", { roomId: r.id, image: data });
+      if (res && res.ok) {
+        if (typeof res.balance === "number" && S && S.me) { S.me.coins = res.balance; saveLocal(); renderTop(); }
+        toast("تم إرسال الصورة للمراجعة ✅ — هتظهر في الغرفة أول ما الإدارة توافق");
+        rbgCloseSheet();
+      } else toast((res && res.error) || "تعذر إرسال الصورة");
+    } catch (e) { toast((e && e.message) || "تعذر قراءة الصورة"); }
+  }
+  async function rbgBuyCatalog(it) {
+    var r = getRoom(UI.roomId); if (!r || !it) return;
+    if (!global.confirm("تطبيق خلفية «" + it.name + "» على الغرفة بـ " + it.price + " عملة لمدة " + it.days + " يوم؟")) return;
+    var res = await callEconomyApi("buyRoomBackgroundCatalog", { roomId: r.id, bgId: it.id });
+    if (res && res.ok) {
+      if (typeof res.balance === "number" && S && S.me) { S.me.coins = res.balance; saveLocal(); renderTop(); }
+      toast("تم تغيير خلفية الغرفة ✅"); rbgCloseSheet();
+    } else toast((res && res.error) || "تعذر تغيير الخلفية");
+  }
+  function rbgCloseSheet() { var o = $("rbg-sheet"); if (o) o.remove(); }
+  async function rbgOpenSheet() {
+    var r = getRoom(UI.roomId); if (!r || r.owner !== S.me.id) { toast("لمالك الغرفة فقط"); return; }
+    rbgCloseSheet();
+    var o = document.createElement("div"); o.id = "rbg-sheet";
+    o.innerHTML = '<div class="rbg-box"><div class="rbg-head"><b>🌄 خلفية الغرفة</b><button type="button" class="rbg-x">✕</button></div><div class="rbg-body"><div class="meta">جاري التحميل...</div></div></div>';
+    document.body.appendChild(o);
+    o.addEventListener("click", function (e) { if (e.target === o || e.target.closest(".rbg-x")) rbgCloseSheet(); });
+    var g = await callEconomyApi("roomBackgroundGallery", { roomId: r.id });
+    var body = o.querySelector(".rbg-body"); if (!body) return;
+    if (!g || !g.ok) { body.innerHTML = '<div class="meta">' + esc((g && g.error) || "تعذر التحميل") + '</div>'; return; }
+    RBG.uploadPrice = g.uploadPrice; RBG.items = g.items || [];
+    var live = RBG.data && Number(RBG.data.expiresAt) > Date.now() ? RBG.data : null;
+    var st = g.pending && g.pending.status === "pending" ? '<div class="rbg-note">⏳ صورتك قيد المراجعة من الإدارة</div>'
+      : (g.pending && g.pending.status === "rejected" ? '<div class="rbg-note bad">❌ آخر صورة اترفضت' + (g.pending.reason ? " (" + esc(g.pending.reason) + ")" : "") + " — العملات رجعتلك</div>" : "");
+    body.innerHTML = st +
+      (live ? '<div class="rbg-note">✅ الخلفية الحالية بتنتهي بعد ' + Math.max(1, Math.ceil((Number(live.expiresAt) - Date.now()) / 86400000)) + ' يوم <button type="button" class="rbg-rm">إزالة</button></div>' : "") +
+      '<button type="button" class="rbg-up">📤 ارفع صورتك (' + g.uploadPrice + ' عملة · ' + g.uploadDays + ' يوم · بعد مراجعة الإدارة)</button>' +
+      '<div class="rbg-h">معرض الخلفيات</div>' +
+      (RBG.items.length ? '<div class="rbg-grid">' + RBG.items.map(function (it, i) {
+        return '<button type="button" class="rbg-it" data-i="' + i + '"><img src="' + esc(it.image) + '" alt="" loading="lazy"><span class="rbg-nm">' + esc(it.name) + '</span><span class="rbg-pr">' + fmtCoins(it.price) + ' 🪙 / ' + it.days + ' يوم</span></button>';
+      }).join("") + '</div>' : '<div class="meta">مفيش خلفيات في المعرض لسه</div>');
+    body.querySelector(".rbg-up").onclick = function () { $("room-bg-input").click(); };
+    var rm = body.querySelector(".rbg-rm");
+    if (rm) rm.onclick = async function () { var x = await callEconomyApi("removeRoomBackground", { roomId: r.id }); toast(x && x.ok ? "تم إزالة الخلفية" : ((x && x.error) || "تعذر الإزالة")); if (x && x.ok) rbgCloseSheet(); };
+    body.querySelectorAll(".rbg-it").forEach(function (b) { b.onclick = function () { rbgBuyCatalog(RBG.items[Number(b.getAttribute("data-i"))]); }; });
+  }
+
   async function openRoom(id) {
     var r = getRoom(id);
     if (!r) { toast("\u0627\u0644\u063a\u0631\u0641\u0629 \u063a\u064a\u0631 \u0645\u062a\u0627\u062d\u0629"); return; }
-    if (UI.floatingRoomId === id) { UI.roomId = id; UI.floatingRoomId = null; showRoomView(); return; }
+    if (UI.floatingRoomId === id) { UI.roomId = id; UI.floatingRoomId = null; showRoomView(); if (RBG.roomId !== id) rbgWatch(id); return; }
     if (UI.roomId || UI.floatingRoomId) await leaveRoom(true);
     var me = S.me.id;
     if ((r.bans || []).indexOf(me) >= 0) { toast("\u0623\u0646\u062a \u0645\u062d\u0638\u0648\u0631 \u0645\u0646 \u0647\u0630\u0647 \u0627\u0644\u063a\u0631\u0641\u0629"); return; }
@@ -3500,6 +3577,7 @@
     }
     UI.roomId = id; UI.roomSessionStart = now();
     showRoomView();
+    rbgWatch(id);
     if (cloud.on && cloud.db) {
       var lr = roomRef(id).child("listeners/" + me);
       lr.set(true).catch(function () { toast("\u062a\u0639\u0630\u0631 \u0627\u0644\u062f\u062e\u0648\u0644 \u0644\u0644\u063a\u0631\u0641\u0629 \u2014 \u0631\u0627\u062c\u0639 \u0642\u0648\u0627\u0639\u062f Firebase"); });
@@ -3523,7 +3601,7 @@
   async function leaveRoom(full) {
     if (!full) { minimizeRoom(); return; }
     var id = UI.roomId || UI.floatingRoomId, r = id ? getRoom(id) : null, me = S.me.id;
-    UI.roomId = null; UI.floatingRoomId = null; offDb("giftFx"); offDb("entryFx"); efReset(); ytDestroy();
+    rbgWatch(""); UI.roomId = null; UI.floatingRoomId = null; offDb("giftFx"); offDb("entryFx"); efReset(); ytDestroy();
     $("room-view").classList.remove("open");
     updateOverlayLock(); renderFloatingOrb(); renderCurrentPage();
     if (id && cloud.on && cloud.db) {
@@ -3552,6 +3630,7 @@
     if (!r) { if (UI.roomId) leaveRoom(true); return; }
     $("room-title").textContent = r.name || "REAL VOICE";
     $("room-right-id").textContent = roomDisplayId(r);
+    var bgb = $("room-bg-btn"); if (bgb) bgb.classList.toggle("hidden", r.owner !== S.me.id);
     var fc = $("room-flag-chip"); if (fc) { fc.textContent = flagEmoji(roomCountryCode(r)); fc.title = "دولة الغرفة: " + countryName(roomCountryCode(r)); }
     $("room-online-count").textContent = count(r);
     var tp = $("room-topic"); if (tp) tp.textContent = r.desc || r.topic || "\u0627\u0633\u062a\u0645\u0639 \u0625\u0644\u0649 \u0627\u0644\u0623\u063a\u0627\u0646\u064a \u0648\u062a\u062d\u062f\u062b \u0645\u0639\u064b\u0627";
@@ -4990,6 +5069,8 @@
       readImageFileAsDataUrl(f, 520, 0.6).then(function (d) { pushRoomMsg(r, { uid: S.me.id, from: S.me.id, text: "\ud83d\udcf7", img: d, type: "image" }); inp.value = ""; }).catch(function () { toast("\u062a\u0639\u0630\u0631 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0635\u0648\u0631\u0629"); });
     }, "change");
     on("room-photo-btn", function () { var r = getRoom(UI.roomId); if (r && isRoomModOrOwner(r, S.me.id)) $("room-photo-input").click(); else toast("\u0644\u0644\u0645\u0634\u0631\u0641\u064a\u0646 \u0641\u0642\u0637"); });
+    on("room-bg-btn", rbgOpenSheet);
+    on("room-bg-input", function () { var f = this.files && this.files[0]; this.value = ""; if (f) rbgUpload(f); }, "change");
     on("room-photo-input", function () {
       var f = this.files && this.files[0], r = getRoom(UI.roomId); if (!f || !r) return;
       readImageFileAsDataUrl(f, 800, 0.85).then(function (d) { roomRef(r.id).child("roomPhoto").set(d); toast("\u062a\u0645 \u062a\u063a\u064a\u064a\u0631 \u0627\u0644\u063a\u0644\u0627\u0641 \u2705"); });

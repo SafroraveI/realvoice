@@ -201,6 +201,31 @@ code{color:#c4b5fd}.mut{color:var(--mut);font-size:12px}
       <div class="card"><h3>الدخوليات الممنوحة قديماً (إجبارية)</h3><div class="scroll"><table><thead><tr><th>المستخدم</th><th>الدخولية</th><th>الصلاحية</th><th></th></tr></thead><tbody id="en-grants"></tbody></table></div></div>
     </section>
 
+    <section data-sec="roombg" class="hidden">
+      <div class="card"><h2>🛡️ مراجعة صور خلفيات الغرف</h2>
+        <p class="mut">أي صورة يرفعها مالك غرفة <b>مش بتظهر</b> غير بعد موافقتك. اضغط «معاينة» وراجع الصورة (ممنوع المحتوى الجنسي/المسيء)، بعدها «موافق» أو «رفض» — الرفض بيرجّع العملات للمستخدم تلقائياً.</p>
+        <div class="scroll"><table><thead><tr><th>المستخدم / الغرفة</th><th>السعر</th><th>الوقت</th><th>الحالة</th><th></th></tr></thead><tbody id="rb-body"></tbody></table></div>
+      </div>
+      <div class="card"><h3>🎯 تغيير خلفية غرفة بالـ ID</h3>
+        <p class="mut">اكتب ID الغرفة (أو ID مالكها اللي ظاهر في الغرفة) وحط صورة. بتظهر فوراً ومجاناً بدون مراجعة.</p>
+        <div class="row"><label class="grow">ID الغرفة<input id="rb-room" type="text" autocomplete="off" placeholder="مثال: 1000001"></label>
+          <label style="width:130px">المدة (أيام)<input id="rb-days" type="number" min="1" value="15"></label></div>
+        <label>رابط الصورة (https مباشر)<input id="rb-url" type="url" dir="ltr" placeholder="https://..."></label>
+        <label>أو اختار صورة من الجهاز<input id="rb-file" type="file" accept="image/*"></label>
+        <div class="row"><button class="btn ok" id="rb-set" type="button">✅ تطبيق الخلفية</button><button class="btn bad" id="rb-clear" type="button">🗑️ مسح خلفية الغرفة</button></div>
+      </div>
+      <div class="card"><h3>🖼️ معرض الخلفيات (خلفيات جاهزة للبيع)</h3>
+        <p class="mut">الخلفيات هنا بتظهر لأصحاب الغرف في المعرض ويشتروها فوراً بدون مراجعة (انت اللي أضفتها).</p>
+        <div class="row"><label class="grow">اسم الخلفية<input id="rbc-name" type="text" maxlength="40"></label>
+          <label style="width:130px">السعر (عملة)<input id="rbc-price" type="number" min="0" value="7000"></label>
+          <label style="width:110px">المدة (أيام)<input id="rbc-days" type="number" min="1" value="15"></label></div>
+        <label>رابط الصورة (https مباشر)<input id="rbc-url" type="url" dir="ltr" placeholder="https://..."></label>
+        <label>أو اختار صورة من الجهاز<input id="rbc-file" type="file" accept="image/*"></label>
+        <button class="btn ok" id="rbc-add" type="button">➕ إضافة للمعرض</button>
+        <div class="scroll" style="margin-top:12px"><table><thead><tr><th>الصورة</th><th>الاسم</th><th>السعر</th><th>المدة</th><th></th></tr></thead><tbody id="rbc-body"></tbody></table></div>
+      </div>
+    </section>
+
     <section data-sec="topup" class="hidden">
       <div class="card"><h2>💳 طلبات شحن العملات</h2>
         <p class="mut">المستخدم بيحوّل ويرفع سكرين. اضغط «السكرين» للمعاينة، وبعدها «موافق» عشان العملات توصله أو «رفض».</p>
@@ -360,9 +385,9 @@ function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";cle
 const audit=e=>db.ref("adminAuditLogs").push(Object.assign({adminUid:auth.currentUser.uid,createdAt:Date.now()},e));
 async function run(fn){try{await fn()}catch(e){toast("تعذر التنفيذ — تحقق من قواعد Firebase")}}
 
-const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["entrances","🚗 الدخوليات"],["store","🛍️ إدارة المتجر"],["topup","💳 الشحن"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["theme","🎨 الألوان"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"]];
+const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["entrances","🚗 الدخوليات"],["store","🛍️ إدارة المتجر"],["topup","💳 الشحن"],["roombg","🌄 خلفيات الغرف"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["theme","🎨 الألوان"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"]];
 $("nav").innerHTML=SECS.map(s=>`<button data-go="${s[0]}">${s[1]}</button>`).join("");
-function go(k){document.querySelectorAll("[data-sec]").forEach(e=>e.classList.toggle("hidden",e.dataset.sec!==k));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===k));if(k==="cup")loadCup()}
+function go(k){document.querySelectorAll("[data-sec]").forEach(e=>e.classList.toggle("hidden",e.dataset.sec!==k));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===k));if(k==="cup")loadCup();if(k==="roombg"&&typeof rbLoad==="function"&&auth.currentUser)rbLoad()}
 $("nav").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)};go("dash");
 
 $("login-btn").onclick=async()=>{
@@ -871,6 +896,63 @@ async function callApi(path,body){
   if(!d||!r.ok||!d.ok)throw new Error((d&&d.error)||("HTTP "+r.status));
   return d;
 }
+
+/* ===== 🌄 خلفيات الغرف: مراجعة + تغيير بالـ ID + معرض ===== */
+let RBG_ADM={requests:[],catalog:[]};
+const RB_LABEL={pending:"⏳ قيد المراجعة",approved:"✅ تمت الموافقة",rejected:"❌ مرفوضة"};
+function rbFileToDataUrl(file,max,q){return new Promise((ok,no)=>{
+  if(!file||file.type.indexOf("image/")!==0)return no(new Error("اختار صورة صحيحة"));
+  const fr=new FileReader();fr.onerror=()=>no(new Error("تعذر قراءة الصورة"));
+  fr.onload=()=>{const im=new Image();im.onerror=()=>no(new Error("صورة غير صالحة"));im.onload=()=>{
+    let w=im.width,h=im.height;if(w>h){if(w>max){h=Math.round(h*max/w);w=max}}else if(h>max){w=Math.round(w*max/h);h=max}
+    const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);ok(c.toDataURL("image/jpeg",q))};im.src=fr.result};
+  fr.readAsDataURL(file)})}
+async function rbPickImage(urlId,fileId){
+  const f=$(fileId).files[0],u=$(urlId).value.trim();
+  if(f){let d=await rbFileToDataUrl(f,1080,.8);if(d.length>800000)d=await rbFileToDataUrl(f,900,.65);return d}
+  if(/^https:\/\//.test(u))return u;
+  throw new Error("حط رابط https أو اختار صورة");
+}
+async function rbLoad(){
+  try{const d=await callApi("/admin/roomBgList",{});RBG_ADM=d;rbRender()}catch(e){toast("تعذر تحميل خلفيات الغرف: "+e.message)}
+}
+function rbRender(){
+  $("rb-body").innerHTML=(RBG_ADM.requests||[]).map(t=>'<tr><td>'+esc(t.name||"مستخدم")+' <span class="mut">#'+esc(t.specialId||"")+'</span><div class="mut">'+esc(t.roomName||t.roomId)+'</div></td><td>🪙 '+num(t.price)+'<div class="mut">'+esc(t.days)+' يوم</div></td><td>'+new Date(t.createdAt||0).toLocaleString("ar-EG")+'</td><td>'+(RB_LABEL[t.status]||esc(t.status))+(t.reason?'<div class="mut">'+esc(t.reason)+'</div>':'')+'</td><td>'+
+    (t.status==="pending"?'<button class="btn ghost sm" data-rb-view="'+esc(t.id)+'">معاينة</button> <button class="btn ok sm" data-rb-ok="'+esc(t.id)+'">موافق</button> <button class="btn bad sm" data-rb-no="'+esc(t.id)+'">رفض</button>':'')+'</td></tr>').join("")||'<tr><td colspan="5" class="mut">لا توجد طلبات</td></tr>';
+  $("rbc-body").innerHTML=(RBG_ADM.catalog||[]).map(c=>'<tr><td><img src="'+esc(c.image)+'" style="width:48px;height:76px;object-fit:cover;border-radius:8px" loading="lazy"></td><td>'+esc(c.name)+(c.active===false?' <span class="mut">(موقوفة)</span>':'')+'</td><td>🪙 '+num(c.price)+'</td><td>'+esc(c.days)+' يوم</td><td><button class="btn ghost sm" data-rbc-tg="'+esc(c.id)+'">'+(c.active===false?'تفعيل':'إيقاف')+'</button> <button class="btn bad sm" data-rbc-del="'+esc(c.id)+'">حذف</button></td></tr>').join("")||'<tr><td colspan="5" class="mut">المعرض فاضي</td></tr>';
+}
+function rbShow(img){const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px";
+  const im=document.createElement("img");im.src=img;im.style.cssText="max-width:100%;max-height:100%;border-radius:10px";o.appendChild(im);o.onclick=()=>o.remove();document.body.appendChild(o)}
+$("rb-body").onclick=async e=>{
+  const v=e.target.closest("[data-rb-view]"),ok=e.target.closest("[data-rb-ok]"),no=e.target.closest("[data-rb-no]");
+  try{
+    if(v){const d=await callApi("/admin/roomBgShot",{id:v.dataset.rbView});if(!d.image)return toast("مفيش صورة");return rbShow(d.image)}
+    if(ok){if(!confirm("الموافقة على الصورة؟ هتظهر فوراً لكل اللي في الغرفة."))return;ok.disabled=true;await callApi("/admin/roomBgApprove",{id:ok.dataset.rbOk});toast("تمت الموافقة ✅");rbLoad()}
+    if(no){const r=prompt("سبب الرفض (اختياري):");if(r===null)return;no.disabled=true;await callApi("/admin/roomBgReject",{id:no.dataset.rbNo,reason:r});toast("تم الرفض ورجوع العملات");rbLoad()}
+  }catch(err){toast("تعذر التنفيذ: "+err.message)}
+};
+$("rb-set").onclick=async()=>{try{
+  const room=$("rb-room").value.trim();if(!room)return toast("اكتب ID الغرفة");
+  const image=await rbPickImage("rb-url","rb-file");
+  const d=await callApi("/admin/roomBgSet",{room,image,days:Number($("rb-days").value)||15});
+  toast("تم تغيير خلفية «"+(d.roomName||d.roomId)+"» ✅");$("rb-file").value="";
+}catch(e){toast("تعذر التنفيذ: "+e.message)}};
+$("rb-clear").onclick=async()=>{try{
+  const room=$("rb-room").value.trim();if(!room)return toast("اكتب ID الغرفة");if(!confirm("مسح خلفية الغرفة؟"))return;
+  const d=await callApi("/admin/roomBgClear",{room});toast("تم مسح الخلفية من «"+(d.roomName||"الغرفة")+"»");
+}catch(e){toast("تعذر التنفيذ: "+e.message)}};
+$("rbc-add").onclick=async()=>{try{
+  const image=await rbPickImage("rbc-url","rbc-file");
+  await callApi("/admin/roomBgCatalogAdd",{name:$("rbc-name").value.trim()||"خلفية جديدة",price:Number($("rbc-price").value)||0,days:Number($("rbc-days").value)||15,image});
+  toast("تمت الإضافة للمعرض ✅");$("rbc-file").value="";$("rbc-url").value="";$("rbc-name").value="";rbLoad();
+}catch(e){toast("تعذر التنفيذ: "+e.message)}};
+$("rbc-body").onclick=async e=>{
+  const tg=e.target.closest("[data-rbc-tg]"),del=e.target.closest("[data-rbc-del]");
+  try{
+    if(tg){const c=(RBG_ADM.catalog||[]).find(x=>x.id===tg.dataset.rbcTg);await callApi("/admin/roomBgCatalogUpdate",{id:tg.dataset.rbcTg,active:c&&c.active===false});rbLoad()}
+    if(del){if(!confirm("حذف الخلفية من المعرض؟"))return;await callApi("/admin/roomBgCatalogDelete",{id:del.dataset.rbcDel});rbLoad()}
+  }catch(err){toast("تعذر التنفيذ: "+err.message)}
+};
 const TP_LABEL={pending:"⏳ قيد المراجعة",approved:"✅ تم الشحن",rejected:"❌ مرفوض"};
 function topupRows(){
   const tb=$("tp-body");if(!tb)return;
