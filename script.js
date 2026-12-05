@@ -3510,30 +3510,72 @@
     if (!roomId || !cloud.on || !cloud.db) return;
     onDb("roomBg", cloud.db.ref("roomBackgrounds/" + roomId), "value", function (snap) { RBG.data = snap.val(); rbgApply(); }, function () { /* */ });
   }
+  /* ===== كل شي هنا بيشتغل مباشرة على Firebase (من غير سيرفر Railway) ===== */
+  var RBG_DEFAULT_PRICE = 7000, RBG_DEFAULT_DAYS = 15;
+  function rbgSettings() {
+    return cloud.db.ref("app_settings/roomBackground").once("value").then(function (s) {
+      var v = s.val() || {};
+      return { price: Math.max(0, Math.floor(Number(v.price != null ? v.price : RBG_DEFAULT_PRICE) || 0)), days: Math.max(1, Math.floor(Number(v.days) || RBG_DEFAULT_DAYS)) };
+    }).catch(function () { return { price: RBG_DEFAULT_PRICE, days: RBG_DEFAULT_DAYS }; });
+  }
+  /* خصم من المحفظة (الرصيد ثم رصيد المكافآت) داخل transaction */
+  function rbgSpend(price) {
+    if (!(price > 0)) return Promise.resolve({ ok: true, main: 0, bonus: 0 });
+    var enough = true, usedMain = 0, usedBonus = 0;
+    return cloud.db.ref("economy/wallets/" + S.me.id).transaction(function (w) {
+      enough = true; usedMain = 0; usedBonus = 0;
+      if (w === null) return null;
+      var o = (typeof w === "object") ? w : { balance: Number(w || 0) };
+      var b = Math.max(0, Number(o.balance != null ? o.balance : (o.coins || 0)) || 0), sb = Math.max(0, Number(o.senderBonusBalance || 0) || 0);
+      if (b + sb < price) { enough = false; return; }
+      usedMain = Math.min(b, price); usedBonus = price - usedMain;
+      var n = Object.assign({}, o, { balance: b - usedMain, senderBonusBalance: sb - usedBonus }); delete n.coins; return n;
+    }).then(function (r) {
+      if (!r.committed || !enough || !r.snapshot.exists()) return { ok: false };
+      var v = r.snapshot.val(); return { ok: true, main: usedMain, bonus: usedBonus, balance: Math.max(0, Number(v && v.balance) || 0) };
+    });
+  }
+  function rbgSetBalance(b) { if (typeof b === "number" && S && S.me) { S.me.coins = b; saveLocal(); renderTop(); } }
+
   async function rbgUpload(file) {
     var r = getRoom(UI.roomId); if (!r || !file) return;
     if (r.owner !== S.me.id) { toast("خلفية الغرفة لمالك الغرفة فقط"); return; }
-    if (!global.confirm("رفع صورة خاصة للغرفة بـ " + (RBG.uploadPrice != null ? RBG.uploadPrice : 7000) + " عملة. الصورة بتتراجع من الإدارة قبل ما تظهر، ولو اترفضت العملات بترجعلك. تكمل؟")) return;
+    var st = await rbgSettings();
+    if (!global.confirm("رفع صورة خاصة للغرفة بـ " + st.price + " عملة. الصورة بتتراجع من الإدارة قبل ما تظهر، ولو اترفضت العملات بترجعلك. تكمل؟")) return;
     try {
       toast("جاري رفع الصورة...");
       var data = await readImageFileAsDataUrl(file, 1080, 0.8);
       if (data.length > 800000) data = await readImageFileAsDataUrl(file, 900, 0.65);
-      var res = await callEconomyApi("buyRoomBackground", { roomId: r.id, image: data });
-      if (res && res.ok) {
-        if (typeof res.balance === "number" && S && S.me) { S.me.coins = res.balance; saveLocal(); renderTop(); }
-        toast("تم إرسال الصورة للمراجعة ✅ — هتظهر في الغرفة أول ما الإدارة توافق");
-        rbgCloseSheet();
-      } else toast((res && res.error) || "تعذر إرسال الصورة");
-    } catch (e) { toast((e && e.message) || "تعذر قراءة الصورة"); }
+      if (data.length > 900000) { toast("حجم الصورة كبير — اختار صورة أصغر"); return; }
+      var prev = (await cloud.db.ref("roomBgRequests").orderByChild("roomId").equalTo(r.id).once("value")).val() || {};
+      if (Object.keys(prev).some(function (k) { return prev[k] && prev[k].status === "pending"; })) { toast("عندك طلب خلفية قيد المراجعة بالفعل — استنى رد الإدارة"); return; }
+      var ref = cloud.db.ref("roomBgRequests").push(), id = ref.key;
+      await cloud.db.ref("roomBgShots/" + id).set(data);
+      await ref.set({ roomId: r.id, roomName: String(r.name || ""), uid: S.me.id, name: String(S.me.name || ""), specialId: String(S.me.specialId || ""),
+        price: st.price, days: st.days, heldMain: 0, heldBonus: 0, status: "pending", createdAt: Date.now() });
+      var sp = await rbgSpend(st.price);
+      if (!sp.ok) {
+        await ref.remove().catch(function () { /* */ }); await cloud.db.ref("roomBgShots/" + id).remove().catch(function () { /* */ });
+        toast("رصيدك غير كافٍ — خلفية الغرفة بـ " + st.price + " عملة"); return;
+      }
+      await ref.update({ heldMain: sp.main, heldBonus: sp.bonus });
+      rbgSetBalance(sp.balance);
+      toast("تم إرسال الصورة للمراجعة ✅ — هتظهر في الغرفة أول ما الإدارة توافق");
+      rbgCloseSheet();
+    } catch (e) { toast((e && e.message) || "تعذر إرسال الصورة — راجع قواعد Firebase"); }
   }
   async function rbgBuyCatalog(it) {
     var r = getRoom(UI.roomId); if (!r || !it) return;
+    if (r.owner !== S.me.id) { toast("لمالك الغرفة فقط"); return; }
     if (!global.confirm("تطبيق خلفية «" + it.name + "» على الغرفة بـ " + it.price + " عملة لمدة " + it.days + " يوم؟")) return;
-    var res = await callEconomyApi("buyRoomBackgroundCatalog", { roomId: r.id, bgId: it.id });
-    if (res && res.ok) {
-      if (typeof res.balance === "number" && S && S.me) { S.me.coins = res.balance; saveLocal(); renderTop(); }
+    try {
+      var sp = await rbgSpend(it.price);
+      if (!sp.ok) { toast("رصيدك غير كافٍ — الخلفية بـ " + it.price + " عملة"); return; }
+      var now = Date.now();
+      await cloud.db.ref("roomBackgrounds/" + r.id).set({ image: it.image, by: S.me.id, boughtAt: now, expiresAt: now + it.days * 86400000, price: it.price, source: "catalog", bgId: it.id });
+      rbgSetBalance(sp.balance);
       toast("تم تغيير خلفية الغرفة ✅"); rbgCloseSheet();
-    } else toast((res && res.error) || "تعذر تغيير الخلفية");
+    } catch (e) { toast((e && e.message) || "تعذر تغيير الخلفية — راجع قواعد Firebase"); }
   }
   function rbgCloseSheet() { var o = $("rbg-sheet"); if (o) o.remove(); }
   async function rbgOpenSheet() {
@@ -3543,23 +3585,31 @@
     o.innerHTML = '<div class="rbg-box"><div class="rbg-head"><b>🌄 خلفية الغرفة</b><button type="button" class="rbg-x">✕</button></div><div class="rbg-body"><div class="meta">جاري التحميل...</div></div></div>';
     document.body.appendChild(o);
     o.addEventListener("click", function (e) { if (e.target === o || e.target.closest(".rbg-x")) rbgCloseSheet(); });
-    var g = await callEconomyApi("roomBackgroundGallery", { roomId: r.id });
-    var body = o.querySelector(".rbg-body"); if (!body) return;
-    if (!g || !g.ok) { body.innerHTML = '<div class="meta">' + esc((g && g.error) || "تعذر التحميل") + '</div>'; return; }
-    RBG.uploadPrice = g.uploadPrice; RBG.items = g.items || [];
+    var body = o.querySelector(".rbg-body"), st, items = [], last = null;
+    try {
+      st = await rbgSettings();
+      var cat = (await cloud.db.ref("roomBackgroundCatalog").once("value")).val() || {};
+      items = Object.keys(cat).map(function (id) { return Object.assign({ id: id }, cat[id]); }).filter(function (x) { return x && x.active !== false && x.image; })
+        .sort(function (a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0) || (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); })
+        .map(function (x) { return { id: x.id, name: String(x.name || "خلفية"), image: x.image, price: Math.max(0, Number(x.price) || 0), days: Math.max(1, Number(x.days) || RBG_DEFAULT_DAYS) }; });
+      var rq = (await cloud.db.ref("roomBgRequests").orderByChild("roomId").equalTo(r.id).once("value")).val() || {};
+      last = Object.keys(rq).map(function (k) { return rq[k]; }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); })[0] || null;
+    } catch (e) { if (body) body.innerHTML = '<div class="meta">تعذر تحميل المعرض — راجع قواعد Firebase (' + esc((e && e.code) || (e && e.message) || "") + ')</div>'; return; }
+    if (!body.isConnected) return;
+    RBG.items = items;
     var live = RBG.data && Number(RBG.data.expiresAt) > Date.now() ? RBG.data : null;
-    var st = g.pending && g.pending.status === "pending" ? '<div class="rbg-note">⏳ صورتك قيد المراجعة من الإدارة</div>'
-      : (g.pending && g.pending.status === "rejected" ? '<div class="rbg-note bad">❌ آخر صورة اترفضت' + (g.pending.reason ? " (" + esc(g.pending.reason) + ")" : "") + " — العملات رجعتلك</div>" : "");
-    body.innerHTML = st +
+    var note = last && last.status === "pending" ? '<div class="rbg-note">⏳ صورتك قيد المراجعة من الإدارة</div>'
+      : (last && last.status === "rejected" ? '<div class="rbg-note bad">❌ آخر صورة اترفضت' + (last.reason ? " (" + esc(last.reason) + ")" : "") + " — العملات رجعتلك</div>" : "");
+    body.innerHTML = note +
       (live ? '<div class="rbg-note">✅ الخلفية الحالية بتنتهي بعد ' + Math.max(1, Math.ceil((Number(live.expiresAt) - Date.now()) / 86400000)) + ' يوم <button type="button" class="rbg-rm">إزالة</button></div>' : "") +
-      '<button type="button" class="rbg-up">📤 ارفع صورتك (' + g.uploadPrice + ' عملة · ' + g.uploadDays + ' يوم · بعد مراجعة الإدارة)</button>' +
+      '<button type="button" class="rbg-up">📤 ارفع صورتك (' + st.price + ' عملة · ' + st.days + ' يوم · بعد مراجعة الإدارة)</button>' +
       '<div class="rbg-h">معرض الخلفيات</div>' +
-      (RBG.items.length ? '<div class="rbg-grid">' + RBG.items.map(function (it, i) {
+      (items.length ? '<div class="rbg-grid">' + items.map(function (it, i) {
         return '<button type="button" class="rbg-it" data-i="' + i + '"><img src="' + esc(it.image) + '" alt="" loading="lazy"><span class="rbg-nm">' + esc(it.name) + '</span><span class="rbg-pr">' + fmtCoins(it.price) + ' 🪙 / ' + it.days + ' يوم</span></button>';
       }).join("") + '</div>' : '<div class="meta">مفيش خلفيات في المعرض لسه</div>');
     body.querySelector(".rbg-up").onclick = function () { $("room-bg-input").click(); };
     var rm = body.querySelector(".rbg-rm");
-    if (rm) rm.onclick = async function () { var x = await callEconomyApi("removeRoomBackground", { roomId: r.id }); toast(x && x.ok ? "تم إزالة الخلفية" : ((x && x.error) || "تعذر الإزالة")); if (x && x.ok) rbgCloseSheet(); };
+    if (rm) rm.onclick = function () { cloud.db.ref("roomBackgrounds/" + r.id).remove().then(function () { toast("تم إزالة الخلفية"); rbgCloseSheet(); }, function () { toast("تعذر الإزالة"); }); };
     body.querySelectorAll(".rbg-it").forEach(function (b) { b.onclick = function () { rbgBuyCatalog(RBG.items[Number(b.getAttribute("data-i"))]); }; });
   }
 
