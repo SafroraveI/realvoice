@@ -3085,6 +3085,7 @@
     renderEntranceStore();
     renderProfileExtras();
     ckUpdateBadge();
+    try { renderCheckinLog(); } catch (e) { /* */ }
     renderProfileHero(u);
     $("pf-blocked-count").textContent = (S.blocked || []).length;
     $("pf-admin-btn").classList.toggle("hidden", !u.isAdmin);
@@ -3216,12 +3217,33 @@
     [11.75, 52.14, 23.04, 14.98], [38.98, 52.14, 23.04, 14.98], [66.21, 52.14, 23.04, 14.98],
     [38.98, 69.72, 23.04, 15.56]
   ];
-  var CK = { data: null, busy: false, autoFor: "", popDay: 0 };
+  var CK = { data: null, busy: false, autoFor: "", popDay: 0, logLoading: false };
   function ckDismissKey() { return "rv_ck_dismiss_" + (S && S.me ? S.me.id : "") + "_" + (CK.data ? CK.data.today : ""); }
   function ckWasDismissed() { try { return global.localStorage.getItem(ckDismissKey()) === "1"; } catch (e) { return false; } }
   function ckRememberDismiss() { try { global.localStorage.setItem(ckDismissKey(), "1"); } catch (e) { /* */ } }
   function ckLoad() {
     return callEconomyApi("dailyCheckinStatus", {}).then(function (r) { if (r && r.ok) { CK.data = r; ckUpdateBadge(); } return r; });
+  }
+  function ckLogTitle(r) {
+    if (r.type === "coins") return fmtCoins(r.amount) + " عملة 🪙";
+    return (r.type === "frame" ? "إطار" : "دخولية") + " «" + (r.name || "") + "»";
+  }
+  function renderCheckinLog() {
+    var box = $("pf-ck-log"); if (!box) return;
+    if (!CK.data) {
+      if (!CK.logLoading && S && S.me && !UI.isGuest) { CK.logLoading = true; ckLoad().then(function () { CK.logLoading = false; renderCheckinLog(); }, function () { CK.logLoading = false; }); }
+      box.innerHTML = '<div class="meta">جاري تحميل السجل...</div>'; return;
+    }
+    var list = CK.data.history || [];
+    if (!list.length) { box.innerHTML = '<div class="meta">لسه ماستلمتش أي مكافأة يومية — افتح 📅 تسجيل يومي وابدأ 🎁</div>'; return; }
+    box.innerHTML = list.map(function (r) {
+      var ic = r.type === "coins" ? "🪙" : ((r.imageUrl && efOkUrl(r.imageUrl)) ? '<img src="' + esc(r.imageUrl) + '" alt="" loading="lazy">' : (r.type === "frame" ? "👑" : "🚗"));
+      var when = "";
+      try { when = new Date(Number(r.t)).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }); } catch (e) { when = new Date(Number(r.t)).toLocaleString(); }
+      var d = Number(r.days || 0);
+      var dur = r.type === "coins" ? "" : (d ? " · لمدة " + d + " " + (d <= 10 ? "أيام" : "يوم") : " · دائم");
+      return '<div class="ck-log-row"><div class="ck-log-ic">' + ic + '</div><div class="ck-log-tx"><b>' + esc(ckLogTitle(r)) + '</b><small>' + esc(when) + esc(dur) + '</small></div><span class="ck-log-day">اليوم ' + esc(String(r.day || "")) + '</span></div>';
+    }).join("");
   }
   function ckUpdateBadge() {
     var b = $("pf-checkin-btn"); if (b) b.classList.toggle("has-dot", !!(CK.data && !CK.data.claimedToday));
@@ -3239,13 +3261,12 @@
       var day = i + 1, st = day <= d.streak ? "st-claimed" : (!d.claimedToday && day === d.streak + 1 ? "st-today" : "st-locked");
       var vis = r.type === "coins" ? '<span class="ck-coin">\ud83e\ude99</span>'
         : (efOkUrl(r.imageUrl) ? '<img src="' + esc(r.imageUrl) + '" alt="" loading="lazy" draggable="false">' : '<span class="ck-coin">' + (r.type === "frame" ? "\ud83d\udc51" : "\ud83d\ude97") + '</span>');
-      return '<div class="ck-slot ' + st + (CK.popDay === day ? " ck-pop" : "") + '">' +
+      return '<div class="ck-slot ' + st + (CK.popDay === day ? " ck-pop" : "") + '" style="left:' + pos[0] + '%;top:' + pos[1] + '%;width:' + pos[2] + '%;height:' + pos[3] + '%">' +
         '<span class="ck-day">' + day + '</span><div class="ck-vis">' + vis + '</div><div class="ck-cap">' + ckCaption(r) + '</div><span class="ck-tick">\u2713</span></div>';
     }).join("");
-    var sub = $("ck-sub"); if (sub) sub.textContent = d.claimedToday ? "\u0627\u0631\u062c\u0639 \u0628\u0643\u0631\u0629 \u0644\u0645\u0643\u0627\u0641\u0623\u0629 \u0627\u0644\u064a\u0648\u0645 " + Math.min(7, d.streak + 1) : "\u0627\u0633\u062a\u0644\u0645 \u0645\u0643\u0627\u0641\u0623\u0629 \u0627\u0644\u064a\u0648\u0645 " + (d.streak + 1) + " \u0645\u0646 7";
     CK.popDay = 0;
     btn.className = "ck-claim" + (CK.busy ? " busy" : (d.claimedToday ? " done" : " ready"));
-    btn.textContent = CK.busy ? "\u062c\u0627\u0631\u064a \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645..." : (d.claimedToday ? "\u062a\u0645 \u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u064a\u0648\u0645 \u2705" : "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062d\u0636\u0648\u0631 \ud83c\udf81");
+    btn.textContent = CK.busy ? "\u062c\u0627\u0631\u064a \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645..." : (d.claimedToday ? "\u062a\u0645 \u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u064a\u0648\u0645 \u2705" : "");
     btn.disabled = !!(CK.busy || d.claimedToday);
   }
   async function ckOpen(manual) {
@@ -3254,6 +3275,7 @@
     var r = await ckLoad();
     if (!r || !r.ok) { if (manual) toast((r && r.error) || "\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u064a\u0648\u0645\u064a"); return; }
     if (!manual && (CK.data.claimedToday || ckWasDismissed())) return;
+    if (manual && CK.data.claimedToday) toast("✅ استلمت مكافأة النهارده بالفعل — ارجع بكرة 🌙");
     ckRender();
     ov.classList.add("open"); ov.setAttribute("aria-hidden", "false");
     requestAnimationFrame(function () { requestAnimationFrame(function () { ov.classList.add("show"); }); });
@@ -3280,7 +3302,16 @@
     if (r && r.ok) {
       CK.data.streak = r.day; CK.data.claimedToday = true; CK.data.nextDay = null; CK.popDay = r.day;
       if (typeof r.balance === "number" && S && S.me) { S.me.coins = r.balance; saveLocal(); renderTop(); }
-      ckRender(); ckUpdateBadge(); toast(ckRewardText(r.reward));
+      try {
+        var hr = Object.assign({}, r.reward || {}, { day: r.day, t: Date.now() });
+        CK.data.history = [hr].concat(CK.data.history || []).slice(0, 30);
+      } catch (e) { /* */ }
+      ckRender(); ckUpdateBadge();
+      var ckMsg = "📅 " + ckRewardText(r.reward) + " — رجّع بكرة للمكافأة اللي بعدها 🌙";
+      var shown = !(S && S.settings && (S.settings.notif === false || S.settings.sound === false));
+      try { pushNotification({ type: "checkin", text: ckMsg }); } catch (e) { shown = false; }
+      if (!shown) toast(ckMsg);
+      renderCheckinLog();
       if (UI.page === "profile") renderProfile();
       return;
     }
