@@ -201,6 +201,35 @@ code{color:#c4b5fd}.mut{color:var(--mut);font-size:12px}
       <div class="card"><h3>الدخوليات الممنوحة قديماً (إجبارية)</h3><div class="scroll"><table><thead><tr><th>المستخدم</th><th>الدخولية</th><th>الصلاحية</th><th></th></tr></thead><tbody id="en-grants"></tbody></table></div></div>
     </section>
 
+    <section data-sec="notif" class="hidden">
+      <div class="card"><h2>🔔 إشعارات النظام</h2>
+        <p class="mut">الرسائل دي بتظهر للمستخدمين في <b>الرسائل الخاصة ← إشعارات النظام</b> مع عدّاد للغير مقروء. الشحن من «المستخدمون» ومن طلبات الشحن بيبعت إشعار تلقائي.</p>
+      </div>
+      <div class="card"><h3>📨 إرسال لمستخدم محدد</h3>
+        <div class="row"><label class="grow">ID المستخدم (7 أرقام)<input id="nf-u" type="text" inputmode="numeric" autocomplete="off" placeholder="مثال: 1000001"></label>
+          <label style="width:140px">النوع<select id="nf-ty"><option value="info">🔔 عام</option><option value="welcome">👋 ترحيب</option><option value="topup">💰 شحن</option><option value="alert">⚠️ تنبيه</option></select></label></div>
+        <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><button class="btn ghost sm" data-nf-tpl="welcome" data-nf-pre="nf">👋 قالب ترحيب</button><button class="btn ghost sm" data-nf-tpl="topup" data-nf-pre="nf">💰 قالب شحن</button><button class="btn ghost sm" data-nf-tpl="alert" data-nf-pre="nf">⚠️ قالب تنبيه</button></div>
+        <label>العنوان<input id="nf-t" type="text" maxlength="80"></label>
+        <label>نص الرسالة<textarea id="nf-b" rows="3" maxlength="500" style="width:100%"></textarea></label>
+        <button class="btn ok" id="nf-send" type="button">📨 إرسال</button>
+      </div>
+      <div class="card"><h3>📢 إرسال لكل المستخدمين</h3>
+        <div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><button class="btn ghost sm" data-nf-tpl="welcome" data-nf-pre="bc">👋 قالب ترحيب</button><button class="btn ghost sm" data-nf-tpl="alert" data-nf-pre="bc">⚠️ قالب تنبيه</button></div>
+        <label>النوع<select id="bc-ty"><option value="info">🔔 عام</option><option value="alert">⚠️ تنبيه</option><option value="welcome">👋 ترحيب</option></select></label>
+        <label>العنوان<input id="bc-t" type="text" maxlength="80"></label>
+        <label>نص الرسالة<textarea id="bc-b" rows="3" maxlength="500" style="width:100%"></textarea></label>
+        <button class="btn ok" id="bc-send" type="button">📢 إرسال للجميع</button>
+        <div class="scroll" style="margin-top:12px"><table><thead><tr><th>آخر الرسائل الجماعية</th><th></th></tr></thead><tbody id="bc-body"></tbody></table></div>
+      </div>
+      <div class="card"><h3>👋 رسالة الترحيب التلقائية</h3>
+        <p class="mut">لو شغّلتها، كل مستخدم جديد بتوصله الرسالة دي تلقائياً أول ما يدخل التطبيق (مرة واحدة).</p>
+        <label style="display:flex;gap:8px;align-items:center"><input id="wl-on" type="checkbox" style="width:auto"> تفعيل الترحيب التلقائي</label>
+        <label>العنوان<input id="wl-t" type="text" maxlength="80"></label>
+        <label>نص الرسالة<textarea id="wl-b" rows="3" maxlength="500" style="width:100%"></textarea></label>
+        <button class="btn ok" id="wl-save" type="button">💾 حفظ</button>
+      </div>
+    </section>
+
     <section data-sec="roombg" class="hidden">
       <div class="card"><h2>🛡️ مراجعة صور خلفيات الغرف</h2>
         <p class="mut">أي صورة يرفعها مالك غرفة <b>مش بتظهر</b> غير بعد موافقتك. اضغط «معاينة» وراجع الصورة (ممنوع المحتوى الجنسي/المسيء)، بعدها «موافق» أو «رفض» — الرفض بيرجّع العملات للمستخدم تلقائياً.</p>
@@ -385,9 +414,9 @@ function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";cle
 const audit=e=>db.ref("adminAuditLogs").push(Object.assign({adminUid:auth.currentUser.uid,createdAt:Date.now()},e));
 async function run(fn){try{await fn()}catch(e){toast("تعذر التنفيذ — تحقق من قواعد Firebase")}}
 
-const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["entrances","🚗 الدخوليات"],["store","🛍️ إدارة المتجر"],["topup","💳 الشحن"],["roombg","🌄 خلفيات الغرف"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["theme","🎨 الألوان"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"]];
+const SECS=[["dash","📊 نظرة عامة"],["users","👥 المستخدمون"],["rooms","🎙️ الغرف"],["gifts","🎁 الهدايا"],["sounds","🔊 الأصوات"],["frames","👑 الإطارات"],["entrances","🚗 الدخوليات"],["store","🛍️ إدارة المتجر"],["topup","💳 الشحن"],["roombg","🌄 خلفيات الغرف"],["notif","🔔 إشعارات النظام"],["cup","🏆 الكاس"],["lucky","🎲 هدايا الحظ"],["banners","🖼️ البنرات"],["theme","🎨 الألوان"],["settings","⚙️ الإعدادات"],["reports","🚩 البلاغات"],["audit","📜 السجل"]];
 $("nav").innerHTML=SECS.map(s=>`<button data-go="${s[0]}">${s[1]}</button>`).join("");
-function go(k){document.querySelectorAll("[data-sec]").forEach(e=>e.classList.toggle("hidden",e.dataset.sec!==k));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===k));if(k==="cup")loadCup();if(k==="roombg"&&typeof rbLoad==="function"&&auth.currentUser)rbLoad()}
+function go(k){document.querySelectorAll("[data-sec]").forEach(e=>e.classList.toggle("hidden",e.dataset.sec!==k));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("on",b.dataset.go===k));if(k==="cup")loadCup();if(k==="roombg"&&typeof rbLoad==="function"&&auth.currentUser)rbLoad();if(k==="notif"&&typeof nfLoad==="function"&&auth.currentUser)nfLoad()}
 $("nav").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)};go("dash");
 
 $("login-btn").onclick=async()=>{
@@ -477,6 +506,7 @@ function coins(uid,sign){
       if(nb<0)return;return Object.assign({},cur,{balance:nb})});
     if(!r.committed)return toast("الرصيد لا يكفي للخصم");
     const nb=r.snapshot.val().balance;await audit({action:sign>0?"grantCoins":"deductCoins",targetUid:uid,delta:sign*amt,newBalance:nb});
+    if(sign>0)db.ref("systemMessages/"+uid).push({type:"topup",title:"تم شحن رصيدك 💰",body:"تم إضافة "+num(amt)+" عملة إلى حسابك. رصيدك الحالي "+num(nb)+" عملة.",createdAt:Date.now()}).catch(e=>toast("⚠️ العملات اتضافت لكن الإشعار فشل: "+(e&&e.code||e.message)+" — انشر القواعد الجديدة"));
     $("c_"+uid).value="";toast("تم — الرصيد الجديد "+num(nb));
   });
 }
@@ -1021,6 +1051,47 @@ $("rbc-body").onclick=async e=>{
     if(del){if(!await rbAsk("حذف الخلفية من المعرض؟"))return;await db.ref("roomBackgroundCatalog/"+del.dataset.rbcDel).remove();rbLoad()}
   }catch(err){toast("تعذر التنفيذ: "+(err.message||err.code))}
 };
+
+/* ===== 🔔 إشعارات النظام ===== */
+const NF_TPL={
+  welcome:{type:"welcome",title:"أهلاً بيك في REAL VOICE 👋",body:"نورتنا! استمتع بالغرف الصوتية وتعرّف على أصدقاء جدد. لو احتجت أي مساعدة تواصل مع الإدارة."},
+  topup:{type:"topup",title:"تم شحن رصيدك 💰",body:"تم إضافة رصيد إلى حسابك بنجاح. استمتع بالهدايا والمتجر!"},
+  alert:{type:"alert",title:"تنبيه من الإدارة ⚠️",body:"يرجى الالتزام بقوانين التطبيق وعدم نشر محتوى مخالف."}
+};
+function nfResolve(v){v=String(v||"").trim();if(!v)return null;if(P[v])return v;return Object.keys(P).find(u=>String((P[u]||{}).specialId)===v)||null}
+document.querySelector('[data-sec="notif"]').addEventListener("click",e=>{
+  const t=e.target.closest("[data-nf-tpl]");if(!t)return;
+  const tp=NF_TPL[t.dataset.nfTpl],pre=t.dataset.nfPre;if(!tp)return;
+  $(pre+"-t").value=tp.title;$(pre+"-b").value=tp.body;if($(pre==="nf"?"nf-ty":"bc-ty"))$(pre==="nf"?"nf-ty":"bc-ty").value=tp.type;
+});
+$("nf-send").onclick=async()=>{try{
+  const uid=nfResolve($("nf-u").value);if(!uid)return toast("مفيش مستخدم بالـ ID ده");
+  const title=$("nf-t").value.trim(),body=$("nf-b").value.trim();if(!title&&!body)return toast("اكتب عنوان أو نص الرسالة");
+  await db.ref("systemMessages/"+uid).push({type:$("nf-ty").value,title:title.slice(0,80),body:body.slice(0,500),createdAt:Date.now(),by:auth.currentUser.uid});
+  audit({action:"sendSystemMessage",targetUid:uid,note:title}).catch(()=>{});
+  toast("✅ اتبعتت لـ "+((P[uid]||{}).name||uid));$("nf-t").value="";$("nf-b").value="";
+}catch(e){toast("❌ تعذر الإرسال: "+(e.message||e.code))}};
+$("bc-send").onclick=async()=>{try{
+  const title=$("bc-t").value.trim(),body=$("bc-b").value.trim();if(!title&&!body)return toast("اكتب عنوان أو نص الرسالة");
+  if(!await rbAsk("إرسال الرسالة لكل المستخدمين؟"))return;
+  await db.ref("systemBroadcast").push({type:$("bc-ty").value,title:title.slice(0,80),body:body.slice(0,500),createdAt:Date.now(),by:auth.currentUser.uid});
+  audit({action:"sendBroadcast",note:title}).catch(()=>{});
+  toast("✅ اتبعتت للجميع");$("bc-t").value="";$("bc-b").value="";nfLoad();
+}catch(e){toast("❌ تعذر الإرسال: "+(e.message||e.code))}};
+$("wl-save").onclick=async()=>{try{
+  await db.ref("app_settings/welcomeMessage").set({enabled:$("wl-on").checked,title:$("wl-t").value.trim().slice(0,80),body:$("wl-b").value.trim().slice(0,500)});
+  toast("✅ تم حفظ رسالة الترحيب");
+}catch(e){toast("❌ تعذر الحفظ: "+(e.message||e.code))}};
+$("bc-body").onclick=async e=>{const d=e.target.closest("[data-bc-del]");if(!d)return;
+  try{if(!await rbAsk("حذف الرسالة الجماعية؟"))return;await db.ref("systemBroadcast/"+d.dataset.bcDel).remove();nfLoad()}catch(err){toast("❌ "+(err.message||err.code))}};
+async function nfLoad(){
+  try{
+    const [b,w]=await Promise.all([db.ref("systemBroadcast").orderByChild("createdAt").limitToLast(20).once("value"),db.ref("app_settings/welcomeMessage").once("value")]);
+    const bv=b.val()||{};
+    $("bc-body").innerHTML=Object.keys(bv).map(id=>Object.assign({id},bv[id])).sort((x,y)=>(y.createdAt||0)-(x.createdAt||0)).map(m=>'<tr><td><b>'+esc(m.title||"")+'</b><div class="mut">'+esc(m.body||"")+'</div><div class="mut">'+new Date(m.createdAt||0).toLocaleString("ar-EG")+'</div></td><td><button class="btn bad sm" data-bc-del="'+esc(m.id)+'">حذف</button></td></tr>').join("")||'<tr><td colspan="2" class="mut">لا توجد رسائل جماعية</td></tr>';
+    const wv=w.val()||{};$("wl-on").checked=!!wv.enabled;$("wl-t").value=wv.title||"";$("wl-b").value=wv.body||"";
+  }catch(e){toast("تعذر تحميل الإشعارات — راجع قواعد Firebase")}
+}
 const TP_LABEL={pending:"⏳ قيد المراجعة",approved:"✅ تم الشحن",rejected:"❌ مرفوض"};
 function topupRows(){
   const tb=$("tp-body");if(!tb)return;
