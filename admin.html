@@ -946,8 +946,8 @@ async function rbFindRoom(input){
 /* نافذة تأكيد داخل الصفحة (confirm/prompt الأصلية ممكن المتصفح يقفلها فيبان إن الزرار مش شغال) */
 function rbAsk(msg,withInput){return new Promise(res=>{
   const o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:10000;display:flex;align-items:center;justify-content:center;padding:18px";
-  o.innerHTML='<div style="background:#1b1a33;border:1px solid #3d3b6b;border-radius:16px;padding:18px;max-width:380px;width:100%;color:#fff;direction:rtl"><div style="font-weight:800;margin-bottom:12px;line-height:1.7"></div>'+(withInput?'<input id="rb-ask-in" type="text" placeholder="اكتب هنا (اختياري)" style="width:100%;margin-bottom:12px">':'')+'<div style="display:flex;gap:8px"><button class="btn ok" style="flex:1" data-y>تأكيد</button><button class="btn ghost" style="flex:1" data-n>إلغاء</button></div></div>';
-  o.querySelector("div div").textContent=msg;document.body.appendChild(o);
+  o.innerHTML='<div style="background:#1b1a33;border:1px solid #3d3b6b;border-radius:16px;padding:18px;max-width:380px;width:100%;color:#fff;direction:rtl"><div data-m style="font-weight:800;margin-bottom:12px;line-height:1.7"></div>'+(withInput?'<input id="rb-ask-in" type="text" placeholder="اكتب هنا (اختياري)" style="width:100%;margin-bottom:12px">':'')+'<div style="display:flex;gap:8px"><button class="btn ok" style="flex:1" data-y>تأكيد</button><button class="btn ghost" style="flex:1" data-n>إلغاء</button></div></div>';
+  o.querySelector("[data-m]").textContent=msg;document.body.appendChild(o);
   const done=v=>{o.remove();res(v)};
   o.querySelector("[data-y]").onclick=()=>done(withInput?(o.querySelector("#rb-ask-in").value||""):true);
   o.querySelector("[data-n]").onclick=()=>done(null);
