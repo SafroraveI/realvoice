@@ -2402,24 +2402,8 @@ html,body{overscroll-behavior-y:auto}
 
     <!-- الصفحة الرئيسية -->
     <section id="page-home" class="page active">
-      <div class="tabs" id="home-tabs">
-        <button class="tab active" data-filter="all" type="button">الكل</button>
-        <button class="tab" data-filter="popular" type="button">الأكثر نشاطاً</button>
-        <button class="tab" data-filter="new" type="button">الأحدث</button>
-        <button class="tab" data-filter="friends" type="button">أصدقاؤك</button>
-        <button class="tab" data-filter="vip" type="button">VIP</button>
-        <button class="tab" data-filter="games" type="button">ألعاب</button>
-      </div>
-      <div class="hf-strip" id="home-flags"></div>
-      <div class="hf-info" id="home-flag-info" style="display:none"></div>
 
-      <div class="cup-banner" id="gift-cup-banner">
-        <div>
-          <div class="cup-banner-title">🏆 كأس هدايا الغرف</div>
-          <div class="cup-banner-sub" id="gift-cup-subtitle">اضغط لمشاهدة ترتيب Top 1 و2 و3</div>
-        </div>
-        <span>›</span>
-      </div>
+
 
       <div id="home-my-room" class="home-my-room hidden">
         <div class="hmr-ico" id="hmr-ico">🎙️</div>
@@ -2429,6 +2413,18 @@ html,body{overscroll-behavior-y:auto}
         </div>
         <button class="btn sm" id="home-create-btn" type="button">+ إنشاء غرفة</button>
       </div>
+
+
+      <div class="cup-banner" id="gift-cup-banner">
+        <div>
+          <div class="cup-banner-title">🏆 كأس هدايا الغرف</div>
+          <div class="cup-banner-sub" id="gift-cup-subtitle">اضغط لمشاهدة ترتيب Top 1 و2 و3</div>
+        </div>
+        <span>›</span>
+      </div>
+
+      <div class="hf-strip" id="home-flags"></div>
+      <div class="hf-info" id="home-flag-info" style="display:none"></div>
 
       <div class="sec-head">
         <h3 class="sec-title">🎙️ الغرف الصوتية المباشرة</h3>
@@ -3037,7 +3033,23 @@ html,body{overscroll-behavior-y:auto}
 .hf-empty{grid-column:1/-1;text-align:center;padding:36px 10px;opacity:.8;font-size:14px}
 .hf-empty div{font-size:46px;margin-bottom:8px}
 @keyframes hfIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* ===== نافذة الخروج/التصغير من الغرفة ===== */
+#rv-exit-dlg{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,4,24,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:rvxFade .18s ease}
+#rv-exit-dlg.out{opacity:0;transition:opacity .18s}
+.rvx-card{width:100%;max-width:340px;padding:22px 18px 14px;border-radius:26px;text-align:center;background:linear-gradient(160deg,rgba(60,28,120,.96),rgba(26,12,64,.98));border:1px solid rgba(167,139,250,.35);box-shadow:0 20px 60px rgba(76,29,149,.55),inset 0 1px 0 rgba(255,255,255,.12);animation:rvxPop .22s cubic-bezier(.2,.9,.3,1.2)}
+.rvx-title{font-weight:800;font-size:16px;color:#f3e8ff;margin-bottom:18px}
+.rvx-row{display:flex;gap:14px;justify-content:center}
+.rvx-btn{flex:1;background:none;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;padding:0}
+.rvx-btn:active .rvx-ring{transform:scale(.92)}
+.rvx-ring{width:76px;height:76px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .15s;background:radial-gradient(circle at 35% 30%,#a78bfa,#6d28d9 70%);box-shadow:0 0 0 3px rgba(196,181,253,.45),0 0 22px rgba(139,92,246,.75),inset 0 2px 6px rgba(255,255,255,.35)}
+.rvx-leave .rvx-ring{background:radial-gradient(circle at 35% 30%,#f0abfc,#a21caf 70%);box-shadow:0 0 0 3px rgba(240,171,252,.45),0 0 22px rgba(192,38,211,.7),inset 0 2px 6px rgba(255,255,255,.35)}
+.rvx-ic{font-size:34px;font-weight:900;line-height:1;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+.rvx-lb{font-size:13px;font-weight:700;color:#e9d5ff}
+.rvx-cancel{margin-top:16px;width:100%;border:0;border-radius:14px;padding:10px;background:rgba(255,255,255,.09);color:#d8c8ff;font-size:14px;cursor:pointer}
+@keyframes rvxFade{from{opacity:0}to{opacity:1}}
+@keyframes rvxPop{from{opacity:0;transform:scale(.88) translateY(10px)}to{opacity:1;transform:none}}
 </style>
-<script src="./script.js?v=59"></script>
+<script src="./script.js?v=61"></script>
 </body>
 </html>

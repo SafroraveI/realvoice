@@ -2372,9 +2372,27 @@
     if (cup && cup.classList.contains("open")) { cup.classList.remove("open"); return true; }
     var usp = $("us-page"); if (usp && usp.classList.contains("open")) { closeUserSearch(); return true; }
     if (UI.dmId) { closeDM(); return true; }
-    if (UI.roomId) { minimizeRoom(); return true; }
+    if ($("rv-exit-dlg")) { rvExitClose(); return true; }
+    if (UI.roomId) { rvExitAsk(); return true; }
     if (UI.page && UI.page !== "home") { showPage("home"); return true; }
     return false;
+  }
+  /* نافذة زر الرجوع داخل الغرفة: خروج نهائي أو تصغير */
+  function rvExitClose() { var d = $("rv-exit-dlg"); if (!d) return; d.classList.add("out"); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 180); }
+  function rvExitAsk() {
+    if ($("rv-exit-dlg")) return;
+    var d = document.createElement("div"); d.id = "rv-exit-dlg";
+    d.innerHTML = "<div class='rvx-card'><div class='rvx-title'>إيه اللي تحب تعمله؟</div><div class='rvx-row'>" +
+      "<button type='button' class='rvx-btn rvx-leave' data-a='leave'><span class='rvx-ring'><span class='rvx-ic'>✕</span></span><span class='rvx-lb'>خروج من الغرفة</span></button>" +
+      "<button type='button' class='rvx-btn rvx-min' data-a='min'><span class='rvx-ring'><span class='rvx-ic'>⧉</span></span><span class='rvx-lb'>تصغير الغرفة</span></button>" +
+      "</div><button type='button' class='rvx-cancel' data-a='no'>إلغاء</button></div>";
+    d.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-a]"), act = b ? b.getAttribute("data-a") : (e.target === d ? "no" : "");
+      if (!act) return;
+      rvExitClose();
+      if (act === "leave") leaveRoom(true); else if (act === "min") minimizeRoom();
+    });
+    document.body.appendChild(d);
   }
   var backInit = false, exitArmed = false, exitTimer = null;
   function initBackButton() {
@@ -3492,7 +3510,6 @@
       if (UI.dmId) closeDM();
       showPage(this.getAttribute("data-page"));
     });
-    tabsOf("home-tabs", "data-filter", function (v) { UI.filter = v; renderHome(); });
     tabsOf("rooms-tabs", "data-rfilter", function (v) { UI.rfilter = v; renderRooms(); });
     tabsOf("friends-tabs", "data-ftab", function (v) { UI.ftab = v; renderFriends(); });
     tabsOf("profile-subtabs", "data-pftab", function (v) { UI.pftab = v; renderProfile(); });
@@ -3540,7 +3557,7 @@
       readImageFileAsDataUrl(f, 256, 0.7).then(function (d) { UI.onboardPhoto = d; renderOnboardPreview(); })
         .catch(function (e) { toast(e && e.message ? e.message : "تعذر قراءة الصورة"); });
     }, "change");
-    on("room-back", function () { handleBack(); });
+    on("room-back", function () { rvExitAsk(); });
     on("room-leave-top", function () { leaveRoom(true); });
     on("room-send", sendRoomMsg);
     on("room-input", function (e) { if (e.key === "Enter") sendRoomMsg(); }, "keydown");
