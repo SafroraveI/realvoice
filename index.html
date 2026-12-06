@@ -2410,6 +2410,8 @@ html,body{overscroll-behavior-y:auto}
         <button class="tab" data-filter="vip" type="button">VIP</button>
         <button class="tab" data-filter="games" type="button">ألعاب</button>
       </div>
+      <div class="hf-strip" id="home-flags"></div>
+      <div class="hf-info" id="home-flag-info" style="display:none"></div>
 
       <div class="cup-banner" id="gift-cup-banner">
         <div>
@@ -3019,7 +3021,23 @@ html,body{overscroll-behavior-y:auto}
 #sys-page .sysp-h span{font-size:11px;opacity:.6;white-space:nowrap}
 #sys-page .sysp-t{margin-top:4px;font-size:13.5px;line-height:1.6;opacity:.92;white-space:pre-wrap;word-break:break-word}
 #sys-page .sysp-empty{text-align:center;opacity:.6;padding:50px 0}
+
+/* ===== شريط أعلام الدول في الرئيسية ===== */
+.hf-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hf-strip::-webkit-scrollbar{display:none}
+.hf-chip{position:relative;flex:0 0 auto;min-width:58px;height:40px;padding:0 12px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;color:#fff;transition:transform .18s,background .2s,border-color .2s,box-shadow .2s}
+.hf-chip:active{transform:scale(.93)}
+.hf-chip.dim{opacity:.55}
+.hf-chip.on{opacity:1;background:linear-gradient(135deg,#5b21b6,#7c3aed);border-color:#fbbf24;box-shadow:0 0 0 2px rgba(251,191,36,.35),0 6px 16px rgba(124,58,237,.45);transform:translateY(-1px)}
+.hf-fl{font-size:22px;line-height:1}
+.hf-n{font-size:12px;font-weight:800;background:rgba(0,0,0,.35);border-radius:10px;padding:1px 7px}
+.hf-chip.on .hf-n{background:#fbbf24;color:#2b1a00}
+.hf-info{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 10px;padding:9px 14px;border-radius:14px;background:rgba(124,58,237,.18);border:1px solid rgba(167,139,250,.35);font-size:14px;animation:hfIn .25s ease}
+.hf-info button{border:0;background:rgba(255,255,255,.12);color:#fff;border-radius:10px;padding:5px 11px;font-size:12px;cursor:pointer}
+.hf-empty{grid-column:1/-1;text-align:center;padding:36px 10px;opacity:.8;font-size:14px}
+.hf-empty div{font-size:46px;margin-bottom:8px}
+@keyframes hfIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 </style>
-<script src="./script.js?v=58"></script>
+<script src="./script.js?v=59"></script>
 </body>
 </html>

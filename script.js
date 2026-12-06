@@ -2491,9 +2491,43 @@
     else if (UI.filter === "friends") list = list.filter(function (r) { return isFriendWith(r.owner) || getRoomParticipantIds(r).some(isFriendWith); });
     else if (UI.filter === "vip") list = list.filter(function (r) { return r.vip || r.cat === "vip"; });
     else if (UI.filter === "games") list = list.filter(function (r) { return r.cat === "games"; });
+    renderFlagStrip(list);
+    if (UI.country) list = list.filter(function (r) { return roomCountryCode(r) === UI.country; });
+    var fi = $("home-flag-info");
+    if (fi) {
+      if (UI.country) { fi.style.display = ""; fi.innerHTML = "<span>" + flagEmoji(UI.country) + " غرف " + esc(countryName(UI.country)) + " <b>" + list.length + "</b></span><button type='button' id='hf-clear'>✕ عرض الكل</button>"; var hc = $("hf-clear"); if (hc) hc.onclick = function () { UI.country = ""; renderHome(); }; }
+      else fi.style.display = "none";
+    }
     fillRooms("home-rooms", list);
+    if (UI.country && !list.length) { var hr = $("home-rooms"); if (hr) hr.innerHTML = "<div class='hf-empty'><div>" + flagEmoji(UI.country) + "</div>مفيش غرف من " + esc(countryName(UI.country)) + " دلوقتي</div>"; }
     updateMyRoomCard();
     renderHomeBanners();
+  }
+
+  /* شريط الأعلام: بيعرض الدول اللي فيها غرف (بعددها) ثم الدول الشائعة، والضغط على علم بيفلتر الغرف */
+  var FLAG_DEFAULTS = ["EG", "SA", "IQ", "JO", "KW", "AE", "QA", "BH", "OM", "LB", "SY", "PS", "MA", "DZ", "TN", "LY", "SD", "YE"];
+  function renderFlagStrip(list) {
+    var box = $("home-flags"); if (!box) return;
+    var cnt = {};
+    (S.rooms || []).forEach(function (r) { if (r.priv) return; var c = roomCountryCode(r); if (c && c !== "WW") cnt[c] = (cnt[c] || 0) + 1; });
+    var codes = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; });
+    FLAG_DEFAULTS.forEach(function (c) { if (codes.indexOf(c) < 0) codes.push(c); });
+    if (UI.country && codes.indexOf(UI.country) < 0) codes.unshift(UI.country);
+    var total = 0; Object.keys(cnt).forEach(function (k) { total += cnt[k]; });
+    var h = "<button type='button' class='hf-chip hf-all" + (!UI.country ? " on" : "") + "' data-cc=''><span class='hf-fl'>🌍</span><span class='hf-n'>" + total + "</span></button>";
+    codes.forEach(function (c) {
+      h += "<button type='button' class='hf-chip" + (UI.country === c ? " on" : "") + (cnt[c] ? "" : " dim") + "' data-cc='" + c + "' title='" + esc(countryName(c)) + "'><span class='hf-fl'>" + flagEmoji(c) + "</span>" + (cnt[c] ? "<span class='hf-n'>" + cnt[c] + "</span>" : "") + "</button>";
+    });
+    var sc = box.scrollLeft; box.innerHTML = h; box.scrollLeft = sc;
+    if (!box._hf) {
+      box._hf = 1;
+      box.addEventListener("click", function (e) {
+        var b = e.target.closest(".hf-chip"); if (!b) return;
+        var c = b.getAttribute("data-cc") || "";
+        UI.country = (UI.country === c) ? "" : c;
+        renderHome();
+      });
+    }
   }
 
   function renderRooms() {
