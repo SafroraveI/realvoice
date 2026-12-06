@@ -2983,7 +2983,43 @@ html,body{overscroll-behavior-y:auto}
 #rbg-prev .rbgp-meta{margin-top:14px;display:flex;gap:6px;align-items:center;font-weight:800;color:#ffe38a}
 #rbg-prev .rbgp-buy{margin-top:20px;width:min(70vw,360px);height:56px;border:0;border-radius:30px;background:#ffff00;color:#3a3a00;font-size:19px;font-weight:800}
 #rbg-prev .rbgp-buy:disabled{opacity:.55}
+
+/* ===== تحسين معرض الخلفيات + المربعات الفاضية ===== */
+#rbg-page{background:linear-gradient(180deg,#f6f4ff 0,#fafafc 220px)}
+#rbg-page .rbgg-hero{display:flex;flex-direction:column;gap:2px;padding:14px 16px;margin-bottom:12px;border-radius:18px;background:linear-gradient(135deg,#6d4cff,#a855f7 60%,#ec4899);color:#fff;box-shadow:0 6px 18px rgba(109,76,255,.3)}
+#rbg-page .rbgg-hero b{font-size:16px}
+#rbg-page .rbgg-hero span{font-size:12px;opacity:.92}
+#rbg-page .rbgg-card{border-radius:22px;box-shadow:0 4px 14px rgba(30,20,80,.14);transition:transform .15s ease,box-shadow .15s ease}
+#rbg-page .rbgg-card:active{transform:scale(.97)}
+#rbg-page .rbgg-chip{border-radius:0 0 18px 0;box-shadow:0 2px 8px rgba(0,0,0,.18);background:linear-gradient(135deg,#46d6c4,#2dd4bf)}
+#rbg-page .rbgg-new{position:absolute;top:44px;left:8px;z-index:3;background:#ef4444;color:#fff;font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(239,68,68,.5)}
+#rbg-page .rbgg-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:repeating-linear-gradient(135deg,#f1effb,#f1effb 10px,#ebe8f8 10px,#ebe8f8 20px);border:2px dashed #c4bfe3;box-shadow:none;color:#a29cc9}
+#rbg-page .rbgg-empty::after{display:none}
+#rbg-page .rbgg-eic{font-size:38px;opacity:.55}
+#rbg-page .rbgg-enm{font-size:13px;font-weight:800}
+/* ===== إشعارات النظام ===== */
+.sys-card{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:10px;cursor:pointer;border:1px solid rgba(255,214,102,.35)!important;background:linear-gradient(135deg,rgba(255,214,102,.12),rgba(168,85,247,.12))!important}
+.sys-card .sys-ic{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:linear-gradient(135deg,#ffe38a,#f4a62a);flex:0 0 auto}
+.sys-card .sys-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto}
+.sys-card .sys-time{font-size:10.5px;opacity:.7}
+.sys-card .sys-dot{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#ef4444;color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+#sys-page{position:fixed;inset:0;z-index:640;background:var(--bg,#0d1020);color:#fff;display:flex;flex-direction:column;direction:rtl}
+#sys-page .sysp-top{position:relative;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 12px;border-bottom:1px solid rgba(255,255,255,.1)}
+#sys-page .sysp-title{font-size:17px;font-weight:800}
+#sys-page .sysp-back{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 8px);width:38px;height:38px;border:0;background:transparent;color:#fff;font-size:34px;line-height:1}
+#sys-page .sysp-body{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+#sys-page .sysp-msg{display:flex;gap:10px;padding:12px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
+#sys-page .sysp-msg.new{border-color:#f4a62a;background:rgba(244,166,42,.1)}
+#sys-page .sysp-ic{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(255,255,255,.1);flex:0 0 auto}
+#sys-page .t-topup .sysp-ic{background:rgba(34,197,94,.25)}
+#sys-page .t-alert .sysp-ic{background:rgba(239,68,68,.25)}
+#sys-page .t-welcome .sysp-ic{background:rgba(168,85,247,.28)}
+#sys-page .sysp-main{flex:1;min-width:0}
+#sys-page .sysp-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+#sys-page .sysp-h span{font-size:11px;opacity:.6;white-space:nowrap}
+#sys-page .sysp-t{margin-top:4px;font-size:13.5px;line-height:1.6;opacity:.92;white-space:pre-wrap;word-break:break-word}
+#sys-page .sysp-empty{text-align:center;opacity:.6;padding:50px 0}
 </style>
-<script src="./script.js?v=57"></script>
+<script src="./script.js?v=58"></script>
 </body>
 </html>
